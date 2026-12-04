@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# Halcyon installer. Run on the TARGET (Hyprland) machine, from inside this directory.
+#
+#   ./install.sh --all            everything below (recommended on a fresh setup)
+#   ./install.sh                  only copy the Quickshell config
+#
+# Options:
+#   --deps               install dependencies with the system package manager (sudo)
+#   --build-quickshell   build + install Quickshell from source (use when no package exists)
+#   --font               install the SauceCodePro Nerd Font into ~/.local/share/fonts
+#   --wallpaper          generate ~/.config/hypr/wallpapers/dark_minimal.png if missing
+#   --with-hypr          install hypr/hyprland.conf (backs up the old one) + hypridle/hyprlock confs
+#   --disable-services   disable swaync/dunst/mako user services (they conflict with Quickshell)
+#   --dry-run            print what would be done without changing anything
+#   -y, --yes            do not ask for confirmation
+#   -h, --help           show this help
+#
+# Existing files that get replaced are moved to *.bak.<timestamp>.
+set -euo pipefail
+
+do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0
+dry=0 assume_yes=0
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --all) do_deps=1 do_font=1 do_wall=1 do_hypr=1 do_disable=1 ;;
+        --deps) do_deps=1 ;;
+        --build-quickshell) do_build=1 ;;
+        --font) do_font=1 ;;
+        --wallpaper) do_wall=1 ;;
+        --with-hypr) do_hypr=1 ;;
+        --disable-services) do_disable=1 ;;
+        --dry-run) dry=1 ;;
+        -y|--yes) assume_yes=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
+    esac
+    shift
+done
+
+src="$(cd "$(dirname "$0")" && pwd)"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+stamp="$(date +%s)"
+dest="$cfg/quickshell"
+
+say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
+run()  { if [ "$dry" = 1 ]; then echo "+ $*"; else "$@"; fi; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+confirm() {
+    [ "$assume_yes" = 1 ] || [ "$dry" = 1 ] && return 0
+    read -r -p "$1 [y/N] " reply
+    [[ "$reply" =~ ^[Yy]$ ]]
+}
+
+backup() {
+    if [ -e "$1" ] || [ -L "$1" ]; then
+        run mv "$1" "$1.bak.$stamp"
+        echo "Backed up $1 -> $1.bak.$stamp"
+    fi
+}
+
+if [ "$EUID" -eq 0 ]; then
+    echo "Do not run this as root; it uses sudo only where needed." >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------- distro detection
+pm=""
+if have pacman; then pm=pacman
+elif have dnf; then pm=dnf
+elif have apt-get; then pm=apt
+fi
+
+install_pkgs() {
+    case "$pm" in
+        pacman) run sudo pacman -S --needed --noconfirm "$@" ;;
+        dnf)    run sudo dnf install -y "$@" ;;
+        apt)    run sudo apt-get install -y "$@" ;;
+    esac
+}
+
+# ---------------------------------------------------------------- dependencies
+install_deps() {
+    [ -n "$pm" ] || { warn "No supported package manager (pacman/dnf/apt); install deps manually."; return; }
+    say "Installing dependencies with $pm"
+    confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return; }
+
+    case "$pm" in
+        pacman)
+            install_pkgs hyprland hyprlock hypridle networkmanager network-manager-applet \
+                pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
+                playerctl brightnessctl jq imagemagick unzip fontconfig git curl \
+                wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils \
+                libnotify sound-theme-freedesktop power-profiles-daemon
+            have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
+            if ! have qs; then
+                if have yay; then run yay -S --needed --noconfirm quickshell
+                elif have paru; then run paru -S --needed --noconfirm quickshell
+                else install_pkgs quickshell || warn "quickshell not in repos; install it from the AUR or use --build-quickshell."
+                fi
+            fi
+            ;;
+        dnf)
+            install_pkgs hyprland hyprlock hypridle NetworkManager network-manager-applet \
+                pipewire wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl \
+                brightnessctl jq ImageMagick unzip fontconfig git curl pulseaudio-utils \
+                wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                libnotify sound-theme-freedesktop power-profiles-daemon
+            for p in cliphist hyprsunset; do
+                have "$p" || install_pkgs "$p" || warn "$p could not be installed (install it manually)."
+            done
+            if ! have qs; then
+                run sudo dnf copr enable -y errornointernet/quickshell \
+                    && install_pkgs quickshell \
+                    || warn "Could not install quickshell from COPR; try --build-quickshell."
+            fi
+            ;;
+        apt)
+            run sudo apt-get update
+            install_pkgs network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
+                pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
+                unzip fontconfig git curl pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                libnotify-bin sound-theme-freedesktop power-profiles-daemon
+            for p in hyprland hyprlock hypridle; do
+                have "$p" || install_pkgs "$p" \
+                    || warn "$p is not in your apt repositories; install it manually."
+            done
+            for p in cliphist hyprsunset; do
+                have "$p" || install_pkgs "$p" || warn "$p is not in your apt repositories (install it manually)."
+            done
+            # QtQuick.Effects (blurred lock screen) and plocate (launcher file search, optional)
+            install_pkgs qml6-module-qtquick-effects || warn "qml6-module-qtquick-effects missing: the lock screen blur will not load."
+            have plocate || install_pkgs plocate || warn "plocate not installed (launcher file search falls back to find)."
+            have qs || warn "quickshell is not packaged for apt; rerun with --build-quickshell."
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------- build Quickshell
+build_quickshell() {
+    have qs && { say "Quickshell already installed ($(command -v qs))"; return; }
+    say "Building Quickshell from source"
+    case "$pm" in
+        apt)
+            install_pkgs build-essential cmake ninja-build pkg-config git qt6-base-dev \
+                qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
+                qt6-shadertools-dev qt6-wayland-dev qt6-wayland-private-dev \
+                qml6-module-qtquick-controls libwayland-dev wayland-protocols libdrm-dev \
+                libgbm-dev libegl-dev libgles-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev \
+                libglib2.0-dev qt6-svg-dev qt6-tools-dev libpipewire-0.3-dev libpam0g-dev libcli11-dev libjemalloc-dev \
+                libxcb1-dev spirv-tools
+            ;;
+        dnf)
+            install_pkgs gcc-c++ cmake ninja-build pkgconf git qt6-qtbase-devel \
+                qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
+                qt6-qtwayland-devel wayland-devel wayland-protocols-devel libdrm-devel \
+                mesa-libgbm-devel pipewire-devel pam-devel cli11-devel jemalloc-devel spirv-tools
+            ;;
+        pacman)
+            install_pkgs base-devel cmake ninja git qt6-base qt6-declarative qt6-shadertools \
+                qt6-wayland wayland wayland-protocols libdrm pipewire cli11 jemalloc
+            ;;
+        *) warn "Unknown distro: install the Quickshell build dependencies manually." ;;
+    esac
+    local tmp
+    tmp="$(mktemp -d)"
+    run git clone --depth 1 https://github.com/quickshell-mirror/quickshell.git "$tmp/quickshell"
+    run cmake -GNinja -B "$tmp/quickshell/build" -S "$tmp/quickshell" \
+        -DCMAKE_BUILD_TYPE=Release -DCRASH_REPORTER=OFF -DCRASH_HANDLER=OFF
+    run cmake --build "$tmp/quickshell/build"
+    run sudo cmake --install "$tmp/quickshell/build"
+    run rm -rf "$tmp"
+}
+
+# ---------------------------------------------------------------- font
+install_font() {
+    if have fc-list && fc-list | grep -qi "SauceCodePro Nerd Font Propo"; then
+        say "Nerd Font already installed"
+        return
+    fi
+    say "Installing SauceCodePro Nerd Font"
+    local tmp
+    tmp="$(mktemp -d)"
+    run curl -fL -o "$tmp/font.zip" \
+        https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.zip
+    run mkdir -p "$HOME/.local/share/fonts/SauceCodePro"
+    run unzip -o -q "$tmp/font.zip" -d "$HOME/.local/share/fonts/SauceCodePro"
+    run fc-cache -f
+    run rm -rf "$tmp"
+}
+
+# ---------------------------------------------------------------- wallpaper
+make_wallpaper() {
+    local wall="$cfg/hypr/wallpapers/dark_minimal.png"
+    [ -e "$wall" ] && { say "Wallpaper already present"; return; }
+    local im=""
+    if have magick; then im=magick; elif have convert; then im=convert; fi
+    if [ -z "$im" ]; then warn "ImageMagick missing; wallpaper not generated."; return; fi
+    say "Generating wallpaper $wall"
+    run mkdir -p "$(dirname "$wall")"
+    run "$im" -size 1920x1080 'gradient:#0c0c0c-#1a1a1a' "$wall"
+}
+
+# ---------------------------------------------------------------- conflicting services
+disable_services() {
+    have systemctl || return
+    for s in swaync dunst mako waybar; do
+        if systemctl --user list-unit-files "$s.service" 2>/dev/null | grep -q "^$s.service"; then
+            say "Disabling user service $s"
+            run systemctl --user disable --now "$s.service" || true
+        fi
+    done
+    for p in swaync dunst mako waybar; do
+        if pgrep -x "$p" >/dev/null 2>&1; then
+            warn "$p is currently running; stop it (log out/in) so Quickshell can own notifications."
+        fi
+    done
+}
+
+# ---------------------------------------------------------------- install config
+install_config() {
+    say "Installing Quickshell config to $dest"
+    backup "$dest"
+    run mkdir -p "$dest"
+    run cp -r "$src"/quickshell/. "$dest"/
+    run chmod +x "$dest"/scripts/*.sh
+}
+
+install_hypr() {
+    say "Installing Hyprland config to $cfg/hypr"
+    run mkdir -p "$cfg/hypr"
+    backup "$cfg/hypr/hyprland.conf"
+    run cp "$src/hypr/hyprland.conf" "$cfg/hypr/hyprland.conf"
+    # sourced by hyprland.conf; the Settings window fills it in
+    [ -e "$cfg/hypr/qs-settings.conf" ] || { [ "$dry" = 1 ] && echo "+ touch $cfg/hypr/qs-settings.conf" || echo "# generated by Quickshell Settings" > "$cfg/hypr/qs-settings.conf"; }
+    [ -e "$cfg/hypr/qs-windowrules.conf" ] || { [ "$dry" = 1 ] && echo "+ touch $cfg/hypr/qs-windowrules.conf" || echo "# generated by Quickshell Settings" > "$cfg/hypr/qs-windowrules.conf"; }
+    for f in hypridle.conf; do
+        [ -e "$cfg/hypr/$f" ] || run cp "$src/hypr/$f" "$cfg/hypr/$f"
+    done
+}
+
+# ---------------------------------------------------------------- main
+[ "$do_deps" = 1 ]    && install_deps
+[ "$do_build" = 1 ]   && build_quickshell
+[ "$do_font" = 1 ]    && install_font
+[ "$do_wall" = 1 ]    && make_wallpaper
+[ "$do_disable" = 1 ] && disable_services
+install_config
+if [ "$do_hypr" = 1 ]; then
+    install_hypr
+else
+    say "Merge the 'qs' lines and the final 'source' line from hypr/hyprland.conf into your own config (or rerun with --with-hypr)."
+fi
+
+say "Checking tools"
+for cmd in qs hyprctl hypridle nmcli pavucontrol wofi swaybg flameshot pactl playerctl \
+        brightnessctl nm-connection-editor localectl notify-send paplay blueman-manager \
+        powerprofilesctl cliphist wl-copy; do
+    have "$cmd" || warn "'$cmd' not found"
+done
+
+echo
+say "Done. Test with: qs   (QML errors print in the terminal)"
+echo "Then reload Hyprland (SUPER+SHIFT+R) or log out and back in."

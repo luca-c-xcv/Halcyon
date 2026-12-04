@@ -1,0 +1,446 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Persistent settings written by the Settings window.
+//   ~/.config/hypr/qs-settings.json  state (source of truth for the UI)
+//   ~/.config/hypr/qs-settings.conf  generated, sourced at the end of hyprland.conf
+//   ~/.config/hypr/hypridle.conf     generated from the Power page
+//   ~/.config/hypr/qs-windowrules.conf  generated from Settings > Window rules, sourced by hyprland.conf
+//   ~/.config/hypr/qs-history.json   notification history
+Singleton {
+    id: root
+
+    readonly property string dir: Quickshell.env("HOME") + "/.config/hypr"
+    readonly property color accent: data.accent
+    readonly property var idle: data.idle
+    readonly property var ui: data.ui
+    readonly property var widgets: data.widgets
+    readonly property var weather: data.weather
+    readonly property var night: data.night
+    readonly property var muted: data.muted
+    readonly property var favorites: data.favorites
+    readonly property var recents: data.recents
+    readonly property var bar: data.bar
+    readonly property var quick: data.quick
+    readonly property var rules: data.rules
+    readonly property var power: data.power
+    readonly property var notif: data.notif
+    readonly property var slideshow: data.slideshow
+
+    property var data: defaults()
+
+    // Right-side bar items in display order; "sep" entries are dividers.
+    function defaultOrder() {
+        return ["stats", "sep", "weather", "usb", "caffeine", "night", "camera", "mic",
+            "sep", "network", "bluetooth", "brightness", "volume", "battery", "sep", "tray", "clock", "bell", "gear", "power"];
+    }
+
+    // Keeps a saved order valid: drops unknown ids and appends items added by newer versions.
+    function cleanOrder(order) {
+        const known = defaultOrder().filter(k => k !== "sep");
+        const out = (order || []).filter(k => k === "sep" || known.indexOf(k) >= 0);
+        for (const k of known) if (out.indexOf(k) < 0) out.push(k);
+        return out;
+    }
+
+    // The bar has two layouts: primary screen (order/hidden) and the others (order2/hidden2).
+    function orderKey(sec) { return sec ? "order2" : "order"; }
+    function hiddenKey(sec) { return sec ? "hidden2" : "hidden"; }
+
+    function moveBarItem(from, to, sec) {
+        const o = data.bar[orderKey(sec)].slice();
+        if (from === to || from < 0 || to < 0 || from >= o.length || to >= o.length) return;
+        o.splice(to, 0, o.splice(from, 1)[0]);
+        setSection("bar", orderKey(sec), o);
+    }
+
+    function addBarSeparator(sec) {
+        setSection("bar", orderKey(sec), data.bar[orderKey(sec)].concat(["sep"]));
+    }
+
+    function removeBarItem(index, sec) {
+        if (data.bar[orderKey(sec)][index] !== "sep") return;
+        const o = data.bar[orderKey(sec)].slice();
+        o.splice(index, 1);
+        setSection("bar", orderKey(sec), o);
+    }
+
+    function toggleBarItem(id, sec) {
+        const h = data.bar[hiddenKey(sec)].slice();
+        const i = h.indexOf(id);
+        if (i >= 0) h.splice(i, 1); else h.push(id);
+        setSection("bar", hiddenKey(sec), h);
+    }
+
+    function resetBarLayout(sec) {
+        setSection("bar", hiddenKey(sec), sec ? secondaryHidden() : []);
+        setSection("bar", orderKey(sec), defaultOrder());
+    }
+
+    // Secondary screens show only the clock and the notification bell by default.
+    function secondaryHidden() {
+        return defaultOrder().filter(k => k !== "sep" && k !== "clock" && k !== "bell");
+    }
+
+    // True when `name` is the primary screen (the configured one, else the first screen).
+    function isPrimary(name) {
+        const names = Quickshell.screens.map(s => s.name);
+        const p = names.indexOf(data.bar.primary) >= 0 ? data.bar.primary : names[0];
+        return name === p;
+    }
+
+    // Quick settings tiles
+    function quickDefaultOrder() {
+        return ["wifi", "bluetooth", "dnd", "power", "night", "caffeine", "animations", "blur", "theme"];
+    }
+
+    function cleanQuick(order) {
+        const known = quickDefaultOrder();
+        const out = (order || []).filter(k => known.indexOf(k) >= 0);
+        for (const k of known) if (out.indexOf(k) < 0) out.push(k);
+        return out;
+    }
+
+    function moveQuick(from, to) {
+        const o = data.quick.order.slice();
+        if (from === to || from < 0 || to < 0 || from >= o.length || to >= o.length) return;
+        o.splice(to, 0, o.splice(from, 1)[0]);
+        setSection("quick", "order", o);
+    }
+
+    function toggleQuick(id) {
+        const h = data.quick.hidden.slice();
+        const i = h.indexOf(id);
+        if (i >= 0) h.splice(i, 1); else h.push(id);
+        setSection("quick", "hidden", h);
+    }
+
+    function resetQuick() {
+        setSection("quick", "hidden", []);
+        setSection("quick", "order", quickDefaultOrder());
+    }
+
+    // ---- Window rules
+    function addRule(cls) {
+        cls = String(cls).trim();
+        if (cls === "" || data.rules.some(r => r.cls === cls)) return;
+        data.rules = data.rules.concat([{ cls: cls, mode: "", ws: 0, silent: false, pin: false, center: false, opacity: 1 }]);
+        touch();
+    }
+
+    function setRuleField(i, key, value) {
+        const r = data.rules.map(x => Object.assign({}, x));
+        if (i < 0 || i >= r.length) return;
+        r[i][key] = value;
+        data.rules = r;
+        touch();
+    }
+
+    function removeRule(i) {
+        const r = data.rules.slice();
+        r.splice(i, 1);
+        data.rules = r;
+        touch();
+    }
+
+    function buildRules() {
+        let out = "# Generated by Quickshell Settings > Window rules - edits are overwritten.\n";
+        data.rules.forEach((r, i) => {
+            const re = String(r.cls).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            let body = "";
+            if (r.mode === "float") body += "    float = true\n";
+            if (r.mode === "tile") body += "    tile = true\n";
+            if (r.ws > 0) body += "    workspace = " + r.ws + (r.silent ? " silent" : "") + "\n";
+            if (r.pin) body += "    pin = true\n";
+            if (r.center) body += "    center = true\n";
+            if (r.opacity < 1) body += "    opacity = " + Number(r.opacity).toFixed(2) + "\n";
+            if (body !== "")
+                out += "\nwindowrule {\n    name = qs-rule-" + (i + 1) + "\n    match:class = ^(" + re + ")$\n" + body + "}\n";
+        });
+        return out;
+    }
+
+    // ---- Backup: re-read qs-settings.json after an import and regenerate everything from it
+    property bool reloading: false
+
+    function reloadFromDisk() {
+        reloading = true;
+        jsonFile.reload();
+    }
+
+    function defaults() {
+        return {
+            monitors: {},
+            input: {},
+            devices: {},
+            accent: "#8ab4f8",
+            idle: { lock: 5, dpms: 6, suspend: 30 },
+            ui: {},
+            widgets: {},
+            weather: { city: "", units: "C" },
+            night: { temp: 4000 },
+            muted: {},
+            favorites: [],
+            recents: [],
+            // primary (screen name, "" = first), secondary (show bars on other screens), order2/hidden2 (their layout), autoColor; shape (islands|single|docked), position (top|bottom), wsStyle, iconSize (0 = default); order / hidden: right-side layout; compact, autoHide, margin (px), radius (px), opacity (0-1)
+            bar: { order: defaultOrder(), hidden: [], order2: defaultOrder(), hidden2: secondaryHidden(), primary: "", secondary: true, autoColor: false, shape: "islands", position: "top", wsStyle: "icons", iconSize: 0, compact: false, autoHide: false, margin: 8, radius: 12, opacity: 0.95 },
+            // sound; quiet hours (from/to as "HH:MM"); rules: app -> "normal" | "silent" | "priority" | "quiet"
+            notif: { sound: true, schedule: false, from: "22:00", to: "07:00", rules: {} },
+            slideshow: { enabled: false, minutes: 30, shuffle: true },
+            quick: { order: quickDefaultOrder(), hidden: [] },
+            // per-app window rules: { cls, mode: "" | "float" | "tile", ws (0 = none), silent, pin, center, opacity (1 = none) }
+            rules: [],
+            // lid*: nothing | lock | suspend | hibernate | poweroff (used when lidManage); button: nothing | menu | lock | suspend | poweroff
+            power: {
+                lidManage: false, lidBattery: "suspend", lidAc: "suspend", lidDocked: "nothing", lidLock: true, dockedScreenOff: true,
+                buttonManage: false, button: "menu",
+                autoProfile: false, profileBattery: "saver", profileAc: "balanced",
+                lowWarn: 0, lowCrit: 0, lowAction: "suspend",
+                dimBattery: false, dimLevel: 40
+            }
+        };
+    }
+
+    // Reassigning `data` (with fresh copies of each section) notifies bindings that read it.
+    function touch() {
+        const next = {};
+        for (const k in data) {
+            const v = data[k];
+            next[k] = Array.isArray(v) ? v.slice() : (v !== null && typeof v === "object") ? Object.assign({}, v) : v;
+            if (k === "notif") next.notif.rules = Object.assign({}, v.rules);
+        }
+        data = next;
+        save();
+    }
+
+    function setMonitor(name, line) { data.monitors[name] = line; touch(); }
+    function setInput(key, value) { data.input[key] = value; touch(); }
+    function setDevice(name, key, value) {
+        if (!data.devices[name]) data.devices[name] = {};
+        data.devices[name][key] = value;
+        touch();
+    }
+    function setAccent(color) {
+        data.accent = color;
+        touch();
+    }
+    function setSection(section, key, value) {
+        data[section][key] = value;
+        touch();
+    }
+
+    // Animations / blur: applied live and persisted in qs-settings.conf.
+    function setUi(key, enabled) {
+        setSection("ui", key, enabled);
+        const flag = enabled ? "1" : "0";
+        if (key === "animations") Quickshell.execDetached(["hyprctl", "keyword", "animations:enabled", flag]);
+        if (key === "blur") Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:enabled", flag]);
+    }
+
+    // Picks a vivid accent from an image (scripts/accent.sh) and applies it.
+    function accentFrom(path) {
+        if (path !== "") accentProc.exec([Quickshell.shellPath("scripts/accent.sh"), path]);
+    }
+
+    function applyAccent(color) {
+        setAccent(color);
+        Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", hexRgba(color)]);
+    }
+
+    function isFavorite(id) { return data.favorites.indexOf(id) >= 0; }
+
+    function toggleFavorite(id) {
+        const i = data.favorites.indexOf(id);
+        if (i >= 0) data.favorites.splice(i, 1);
+        else data.favorites.push(id);
+        touch();
+    }
+
+    function moveFavorite(from, to) {
+        if (from === to || from < 0 || to < 0 || from >= data.favorites.length || to >= data.favorites.length) return;
+        const item = data.favorites.splice(from, 1)[0];
+        data.favorites.splice(to, 0, item);
+        touch();
+    }
+
+    function addRecent(id) {
+        const list = data.recents.filter(r => r !== id);
+        list.unshift(id);
+        data.recents = list.slice(0, 8);
+        touch();
+    }
+
+    function setRule(app, mode) {
+        if (mode === "normal") delete data.notif.rules[app];
+        else data.notif.rules[app] = mode;
+        touch();
+    }
+
+    function setIdle(key, minutes) {
+        data.idle[key] = minutes;
+        touch();
+        idleTimer.restart();
+    }
+
+    function hexRgba(c) {
+        return "rgba(" + String(c).replace("#", "").slice(0, 6) + "ff)";
+    }
+
+    function buildConf() {
+        let out = "# Generated by the Quickshell Settings window - edits are overwritten.\n";
+        for (const name in data.monitors) out += "monitor = " + data.monitors[name] + "\n";
+
+        out += "\ngeneral {\n    col.active_border = " + hexRgba(data.accent) + "\n}\n";
+        if (data.ui.animations !== undefined)
+            out += "\nanimations {\n    enabled = " + data.ui.animations + "\n}\n";
+        if (data.ui.blur !== undefined)
+            out += "\ndecoration {\n    blur {\n        enabled = " + data.ui.blur + "\n    }\n}\n";
+
+        let plain = "", pads = "", cursor = "";
+        for (const key in data.input) {
+            const v = data.input[key];
+            if (key.startsWith("touchpad:")) pads += "        " + key.slice(9) + " = " + v + "\n";
+            else if (key.startsWith("cursor:")) cursor += "    " + key.slice(7) + " = " + v + "\n";
+            else plain += "    " + key + " = " + v + "\n";
+        }
+        out += "\ninput {\n" + plain + "    touchpad {\n" + pads + "    }\n}\n";
+        if (cursor !== "") out += "\ncursor {\n" + cursor + "}\n";
+
+        // Lid and power button are handled by Quickshell (PowerManager) when enabled in Power settings
+        let binds = "";
+        if (data.power.lidManage) {
+            binds += "bindl = , switch:on:Lid Switch, exec, qs ipc call power lid closed\n";
+            binds += "bindl = , switch:off:Lid Switch, exec, qs ipc call power lid opened\n";
+        }
+        if (data.power.buttonManage) binds += "bindl = , XF86PowerOff, exec, qs ipc call power button\n";
+        if (binds !== "") out += "\n" + binds;
+
+        for (const dev in data.devices) {
+            out += "\ndevice {\n    name = " + dev + "\n";
+            for (const k in data.devices[dev]) out += "    " + k + " = " + data.devices[dev][k] + "\n";
+            out += "}\n";
+        }
+        return out;
+    }
+
+    function buildIdle() {
+        const m = data.idle;
+        let out = "general {\n"
+            + "    lock_cmd = qs ipc call lock lock\n"
+            + "    before_sleep_cmd = loginctl lock-session\n"
+            + "    after_sleep_cmd = hyprctl dispatch dpms on\n}\n";
+        if (m.lock > 0) out += "\nlistener {\n    timeout = " + Math.round(m.lock * 60)
+            + "\n    on-timeout = loginctl lock-session\n}\n";
+        if (m.dpms > 0) out += "\nlistener {\n    timeout = " + Math.round(m.dpms * 60)
+            + "\n    on-timeout = hyprctl dispatch dpms off\n    on-resume = hyprctl dispatch dpms on\n}\n";
+        if (m.suspend > 0) out += "\nlistener {\n    timeout = " + Math.round(m.suspend * 60)
+            + "\n    on-timeout = systemctl suspend\n}\n";
+        return out;
+    }
+
+    function save() { saveTimer.restart(); }
+
+    Timer {
+        id: saveTimer
+        interval: 300
+        onTriggered: {
+            jsonFile.setText(JSON.stringify(root.data, null, 2));
+            confFile.setText(root.buildConf());
+            rulesFile.setText(root.buildRules());
+        }
+    }
+
+    // Idle config is only rewritten (and hypridle restarted) once the sliders settle.
+    Timer {
+        id: idleTimer
+        interval: 1500
+        onTriggered: {
+            idleFile.setText(root.buildIdle());
+            Quickshell.execDetached(["sh", "-c", "pkill -x hypridle; sleep 0.3; exec hypridle"]);
+        }
+    }
+
+    Process {
+        id: accentProc
+        function exec(cmd) { command = cmd; running = true; }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = this.text.trim();
+                if (/^#[0-9a-fA-F]{6}$/.test(c)) root.applyAccent(c);
+            }
+        }
+    }
+
+    FileView {
+        id: jsonFile
+        path: root.dir + "/qs-settings.json"
+        blockLoading: true
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            if (!root.reloading) return;
+            root.reloading = false;
+            root.apply(text());
+            root.save();
+            idleTimer.restart();
+            Quickshell.execDetached(["sh", "-c", "sleep 1; hyprctl reload"]);
+        }
+    }
+
+    FileView {
+        id: confFile
+        path: root.dir + "/qs-settings.conf"
+        printErrors: false
+        atomicWrites: true
+    }
+
+    FileView {
+        id: rulesFile
+        path: root.dir + "/qs-windowrules.conf"
+        printErrors: false
+        atomicWrites: true
+    }
+
+    FileView {
+        id: idleFile
+        path: root.dir + "/hypridle.conf"
+        printErrors: false
+        atomicWrites: true
+    }
+
+    function apply(raw) {
+        try {
+            const loaded = JSON.parse(raw);
+            const d = defaults();
+            root.data = {
+                monitors: loaded.monitors || d.monitors,
+                input: loaded.input || d.input,
+                devices: loaded.devices || d.devices,
+                accent: loaded.accent || d.accent,
+                idle: Object.assign(d.idle, loaded.idle || {}),
+                ui: loaded.ui || d.ui,
+                widgets: loaded.widgets || d.widgets,
+                weather: Object.assign(d.weather, loaded.weather || {}),
+                night: Object.assign(d.night, loaded.night || {}),
+                muted: loaded.muted || d.muted,
+                favorites: loaded.favorites || d.favorites,
+                recents: loaded.recents || d.recents,
+                bar: Object.assign(d.bar, loaded.bar || {}),
+                notif: Object.assign(d.notif, loaded.notif || {}),
+                slideshow: Object.assign(d.slideshow, loaded.slideshow || {}),
+                quick: Object.assign(d.quick, loaded.quick || {}),
+                rules: loaded.rules || d.rules,
+                power: Object.assign(d.power, loaded.power || {})
+            };
+            root.data.bar.order = cleanOrder(root.data.bar.order);
+            root.data.bar.order2 = cleanOrder(root.data.bar.order2);
+            root.data.quick.order = cleanQuick(root.data.quick.order);
+        } catch (e) {
+            // first run: keep defaults
+        }
+    }
+
+    Component.onCompleted: apply(jsonFile.text())
+}
