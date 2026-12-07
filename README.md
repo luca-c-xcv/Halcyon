@@ -108,6 +108,7 @@ All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` list
   brightness. Changes apply live with a 15 s "keep / revert" safety.
 - **Keyboard** – layouts, variant, XKB options, repeat rate/delay, NumLock.
 - **Sound**, **Network** (nmcli), **Bluetooth**.
+- **Keyring** – Secret Service status (any provider), lock/unlock, list of saved items, opens Seahorse.
 - **Power & idle** – power profile, idle timers, plus: lid close action on battery / on AC / with an external monitor (nothing, lock, suspend, hibernate, shut down), docked mode (only the laptop screen turns off), lock on lid close, power-button action, automatic power profile, brightness limit on battery, low-battery warning and critical action. See "Power behaviour" below.
 - **Wallpaper & theme** – wallpaper picker, slideshow (interval, random/ordered), accent swatches, "pick from current wallpaper" and an
   optional "follow the wallpaper" switch.
@@ -116,7 +117,9 @@ All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` list
 - **Notifications** – sound, quiet hours (scheduled do-not-disturb), per-app rules (silent / priority /
   quiet). The bell next to an app name in the notification panel cycles its rule.
 - **Search box** (top of the sidebar) finds any setting by name or description and jumps to it.
-- **Bar** – primary screen and a separate layout for other screens (or no bar there), auto colour, shape (islands / single bar / docked), position (top / bottom), workspace style (number + icons, icons only, numbers, dots), icon size, layout editor (drag to reorder, hide items, add dividers), compact mode, auto-hide, floating margin, corner radius and opacity.
+- **Bar** – primary screen and a separate layout for other screens (or no bar there), auto colour, shape (islands / single bar / docked), position (top / bottom), workspace style (number + icons, icons only, numbers, dots), icon size, layout editor (drag to reorder, hide items, add dividers, move low-priority items into a "More" dropdown panel with the chevron button - the chevron appears in the bar only when the panel has something to show), per-app tray icon hiding (e.g. nm-applet, blueman), compact mode, auto-hide, floating margin, corner radius and opacity.
+- **Shortcuts** – lists the keybinds of `~/.config/hypr/hyprland.conf` (search, record a key combo, edit, delete, add); edits are written to that file (previous one kept as `hyprland.conf.binds.bak`) and Hyprland reloads.
+- **Date & time** – bar clock format (24/12-hour, seconds, short date and its format, custom Qt format) and system time zone / automatic sync via `timedatectl` (asks for polkit authorisation).
 - **Appearance** – quick-settings tile editor (reorder / hide), theme (dark / light / auto by time), soft shadows, accent presets and custom colour, font family (installed Nerd Fonts) and size.
 - **Default apps** – file manager, browser, editor, image/video/music/PDF viewer, email, archives (xdg-mime).
 - **Window rules** – per-app class rules (always float/tile, open on workspace, pin, centre, opacity) written to `~/.config/hypr/qs-windowrules.conf`; press Apply to reload Hyprland. If you keep your own `hyprland.conf`, add `source = ~/.config/hypr/qs-windowrules.conf` (the installer creates the file).
@@ -137,10 +140,18 @@ system-config-printer udisks2 curl imagemagick xdg-utils libnotify sound-theme-f
 `qml6-module-qtquick-effects` for the blurred lock screen)
 (optional: `plocate` for fast `/` file search in the launcher) and the "SauceCodePro Nerd Font Propo" font.
 
+Secrets and authentication (DE-neutral, started from `hyprland.conf`; needed for Wi-Fi passwords, app
+keyrings and password prompts): `gnome-keyring` (used only as a standalone Secret Service),
+`network-manager-applet` / `network-manager-gnome` (`nm-applet`, the NetworkManager secret agent),
+a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`), and
+optionally `seahorse` to browse the keyring. On Debian/Ubuntu also `libpam-gnome-keyring` so the keyring
+unlocks with your login password.
+
 ## Known limits
 
 - The file manager (`SUPER+N`) is `~/.local/bin/strata`.
 - Auto-hide only reveals the bar from the top edge; popups opened from it stay until you click away.
+- Brightness (slider, keys, scroll) needs `brightnessctl` and your user in the `video` group (`sudo usermod -aG video $USER`, then log out and in); without it changes fail with "Permission denied".
 - Night light needs `hyprsunset`; the clipboard needs `cliphist`; weather needs network access to wttr.in.
 - Animations/blur switches write `animations`/`decoration:blur` into `qs-settings.conf` only once toggled.
 

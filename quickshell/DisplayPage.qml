@@ -82,7 +82,10 @@ Page {
     }
 
     function applyLines(list) {
-        const script = list.map(m => 'hyprctl keyword monitor "' + lineFor(m) + '"').join("; ");
+        // A disabled output can keep showing its last frame, so blank the panel before disabling and wake it after enabling.
+        const script = list.map(m => m.enabled
+            ? 'hyprctl keyword monitor "' + lineFor(m) + '"; hyprctl dispatch dpms on "' + m.name + '"'
+            : 'hyprctl dispatch dpms off "' + m.name + '"; sleep 0.3; hyprctl keyword monitor "' + lineFor(m) + '"').join("; ");
         Quickshell.execDetached(["sh", "-c", script]);
     }
 

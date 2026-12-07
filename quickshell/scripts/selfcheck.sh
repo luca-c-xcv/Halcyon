@@ -27,6 +27,16 @@ check lpstat "Printers page"
 check xdg-mime "Default apps page"
 check xdg-open "Opening files / links"
 check pavucontrol "Volume middle-click"
+check gdbus "Keyring page (Secret Service status)"
+check seahorse "Keyring page: manage saved passwords"
+check gnome-keyring-daemon "Secret Service: Wi-Fi passwords, app keyrings (any provider works)"
+check nm-applet "Wi-Fi password storage / prompts (NetworkManager secret agent)"
+check blueman-applet "Bluetooth pairing prompts (agent)"
+polkit=missing
+for a in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/bin/lxqt-policykit-agent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1; do
+    [ -x "$a" ] && { polkit=ok; break; }
+done
+printf '%s\tpolkit agent\tAuthentication prompts (hyprpolkitagent, lxqt-policykit, polkit-gnome or polkit-kde)\n' "$polkit"
 check loginctl "Lock session"
 check curl "Weather"
 check jq "Helper scripts"
