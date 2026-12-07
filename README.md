@@ -146,6 +146,10 @@ keyrings and password prompts): `gnome-keyring` (used only as a standalone Secre
 a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`). On Debian/Ubuntu also `libpam-gnome-keyring` so the keyring
 unlocks with your login password.
 
+Remote desktop: `wayvnc` is started from `hyprland.conf` on `127.0.0.1:5900` only (nothing is exposed on the network) and
+`openssh-server` provides the tunnel. Enable SSH with `sudo systemctl enable --now ssh`, then from another machine run
+`ssh -L 5900:localhost:5900 user@laptop` and open a VNC client on `localhost:5900`. It only runs while you are logged in to Hyprland.
+
 Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshell/scripts/binds.py`).
 
 ## Known limits
