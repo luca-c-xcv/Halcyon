@@ -61,7 +61,7 @@ Installed files:
 New binds (previously unused): `SUPER+S` quick settings, `SUPER+SHIFT+N` notification centre,
 `SUPER+ALT+N` do-not-disturb, `SUPER+SHIFT+ALT+N` clear notifications, `SUPER+ALT+W` wallpaper picker,
 `SUPER+ALT+V` clipboard history, `SUPER+ALT+M` volume mixer, `SUPER+ALT+K` keep awake,
-`SUPER+ALT+I` night light, `SUPER+ALT+H` keybind cheat sheet, `SUPER+D` dashboard, `SUPER+ALT+P` mini media player.
+`SUPER+ALT+I` night light, `SUPER+ALT+H` keybind cheat sheet, `SUPER+D` dashboard, `SUPER+ALT+P` mini media player, `SUPER+SHIFT+T` focus mode toggle (jump between floating and tiled windows, like i3).
 `SUPER+SHIFT+ESCAPE` (`loginctl lock-session`) still locks: hypridle's `lock_cmd` calls the
 Quickshell lock. Everything else (workspaces, resize submap, scratchpad, media keys, window rules) is unchanged.
 `SUPER+W` still uses your `window-switcher.sh` (needs wofi + jq).
@@ -134,24 +134,27 @@ Delete both files to return to your original config.
 
 ## Dependencies
 
-`quickshell hyprland hypridle swaybg pipewire wireplumber pactl networkmanager bluez upower
+`quickshell hyprland hyprlock hypridle swaybg pipewire wireplumber pactl networkmanager bluez upower
 brightnessctl playerctl jq wofi flameshot pavucontrol blueman cliphist wl-clipboard hyprsunset cups
-system-config-printer udisks2 curl imagemagick xdg-utils libnotify sound-theme-freedesktop power-profiles-daemon` (Debian/Ubuntu also
+system-config-printer udisks2 curl imagemagick xdg-utils libnotify grim python3 polkit (`pkexec`) glib2 (`gdbus`) sound-theme-freedesktop power-profiles-daemon` (Debian/Ubuntu also
 `qml6-module-qtquick-effects` for the blurred lock screen)
-(optional: `plocate` for fast `/` file search in the launcher) and the "SauceCodePro Nerd Font Propo" font.
+(optional: `plocate` for fast `/` file search in the launcher, `terminator` for the `SUPER+CTRL+RETURN` second-terminal bind, `seahorse` to browse the keyring) and the "SauceCodePro Nerd Font Propo" font.
 
 Secrets and authentication (DE-neutral, started from `hyprland.conf`; needed for Wi-Fi passwords, app
 keyrings and password prompts): `gnome-keyring` (used only as a standalone Secret Service),
 `network-manager-applet` / `network-manager-gnome` (`nm-applet`, the NetworkManager secret agent),
-a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`), and
-optionally `seahorse` to browse the keyring. On Debian/Ubuntu also `libpam-gnome-keyring` so the keyring
+a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`). On Debian/Ubuntu also `libpam-gnome-keyring` so the keyring
 unlocks with your login password.
+
+Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshell/scripts/binds.py`).
 
 ## Known limits
 
 - The file manager (`SUPER+N`) is `~/.local/bin/strata`.
 - Auto-hide only reveals the bar from the top edge; popups opened from it stay until you click away.
 - Brightness (slider, keys, scroll) needs `brightnessctl` and your user in the `video` group (`sudo usermod -aG video $USER`, then log out and in); without it changes fail with "Permission denied".
+- Flameshot on Wayland needs `useGrimAdapter=true` in `~/.config/flameshot/flameshot.ini` (and `grim`) to capture without warnings.
+- AppImages need FUSE 2 (`libfuse2t64` on Ubuntu 24.04+, `libfuse2` on older Debian/Ubuntu).
 - Night light needs `hyprsunset`; the clipboard needs `cliphist`; weather needs network access to wttr.in.
 - Animations/blur switches write `animations`/`decoration:blur` into `qs-settings.conf` only once toggled.
 
