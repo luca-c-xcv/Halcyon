@@ -157,7 +157,7 @@ PanelWindow {
                         Slider {
                             width: parent.parent.width - 30
                             anchors.verticalCenter: parent.verticalCenter
-                            from: 1; to: 100
+                            from: 0; to: 100
                             showValue: true; suffix: "%"
                             value: Brightness.percent
                             onCommitted: v => Brightness.setPercent(v)

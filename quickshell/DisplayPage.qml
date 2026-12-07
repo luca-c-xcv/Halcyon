@@ -355,7 +355,7 @@ Page {
         hint: "Built-in panel only (brightnessctl)"
         Slider {
             width: 300
-            from: 1; to: 100; stepSize: 1
+            from: 0; to: 100; stepSize: 1
             showValue: true; suffix: "%"
             value: Brightness.percent
             onCommitted: v => Brightness.setPercent(v)
