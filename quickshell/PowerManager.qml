@@ -28,15 +28,28 @@ Scope {
         const m = Hyprland.monitors.values.find(x => isInternal(x.name));
         return m ? m.name : "";
     }
+    // Remembered because a disabled panel disappears from Hyprland.monitors
+    property string knownInternal: ""
+    onInternalNameChanged: if (internalName !== "") knownInternal = internalName
     readonly property int externalCount: Hyprland.monitors.values.filter(m => !isInternal(m.name)).length
 
     onExternalCountChanged: {
         // Docked with the lid closed and the external screen unplugged: wake the laptop screen and apply the undocked action
         if (lidClosed && internalOff && externalCount === 0) {
             internalOff = false;
-            Quickshell.execDetached(["sh", "-c", "hyprctl reload; sleep 1; hyprctl dispatch dpms on"]);
+            wakeInternal();
             runLid(onBattery ? cfg.lidBattery : cfg.lidAc);
         }
+    }
+
+    // A saved "monitor = eDP-1,disable" in qs-settings.conf would make `hyprctl reload` switch the panel off again,
+    // so the panel is enabled explicitly after the reload when it still is disabled.
+    function wakeInternal() {
+        Quickshell.execDetached(["sh", "-c",
+            'hyprctl reload; sleep 1; ' +
+            'if [ -n "$1" ] && hyprctl monitors all -j | jq -e --arg n "$1" \'.[] | select(.name == $n and .disabled)\' >/dev/null; then ' +
+            'hyprctl keyword monitor "$1,preferred,auto,1"; sleep 1; fi; hyprctl dispatch dpms on',
+            "sh", knownInternal !== "" ? knownInternal : "eDP-1"]);
     }
 
     // ---- logind inhibitor while we handle the events
@@ -92,7 +105,7 @@ Scope {
             lidDelay.stop();
             if (internalOff) {
                 internalOff = false;
-                Quickshell.execDetached(["sh", "-c", "hyprctl reload; sleep 1; hyprctl dispatch dpms on"]);
+                wakeInternal();
             }
         }
     }
