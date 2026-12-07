@@ -8,10 +8,10 @@ Text {
 
     SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        precision: Conf.bar.clockSeconds === true ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    text: Qt.formatDateTime(clock.date, "HH:mm")
+    text: Qt.formatDateTime(clock.date, Conf.clockFormat())
     font.family: Theme.font
     font.pixelSize: Theme.barFontSize
     font.bold: true

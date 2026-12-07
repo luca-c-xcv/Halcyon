@@ -18,12 +18,36 @@ Page {
     Heading { text: "Window rules" }
     Text {
         width: parent.width
-        text: "Rules match the window class and apply to windows opened after you press Apply (Hyprland reload)."
+        text: "Set a default opacity for all windows, then add per-app rules below if you want exceptions. Rules apply to windows opened after you press Apply (Hyprland reload)."
         wrapMode: Text.Wrap
         font.family: Theme.font
         font.pixelSize: Theme.fontSize - 2
         color: Theme.muted
         bottomPadding: 8
+    }
+
+    SettingRow {
+        label: "Focused-window opacity"
+        hint: "1.00 is fully opaque"
+        Slider {
+            width: 240
+            from: 0.3; to: 1; stepSize: 0.05
+            showValue: true; decimals: 2
+            value: Conf.activeOpacity
+            onCommitted: v => Conf.setWindowOpacity(v, Conf.inactiveOpacity)
+        }
+    }
+
+    SettingRow {
+        label: "Unfocused-window opacity"
+        hint: "1.00 is fully opaque"
+        Slider {
+            width: 240
+            from: 0.3; to: 1; stepSize: 0.05
+            showValue: true; decimals: 2
+            value: Conf.inactiveOpacity
+            onCommitted: v => Conf.setWindowOpacity(Conf.activeOpacity, v)
+        }
     }
 
     SettingRow {

@@ -9,10 +9,14 @@ PanelWindow {
     id: popup
     property bool open: false
     property var networks: []      // { inUse, ssid, signal, secure }
-    property var known: []         // saved connection names
+    property var profiles: []      // saved wireless profiles, mapped by SSID
+    property bool profilesLoaded: false
     property bool radio: true
+    property string lastSsid: ""
     property string asking: ""     // SSID waiting for a password
     property string status: ""
+    property string pendingPassword: ""
+    property bool sendPassword: false
 
     // nmcli -t escapes ":" inside values as "\:"
     function splitFields(line) {
@@ -30,8 +34,12 @@ PanelWindow {
 
     function refresh() {
         if (!lister.running) lister.running = true;
-        if (!knownProc.running) knownProc.running = true;
+        if (!profilesProc.running) profilesProc.running = true;
         if (!radioProc.running) radioProc.running = true;
+    }
+
+    function profileFor(ssid) {
+        return profiles.find(p => p.ssid === ssid) || null;
     }
 
     function rescan() {
@@ -41,15 +49,31 @@ PanelWindow {
 
     function connectTo(net, password) {
         status = "Connecting to " + net.ssid + "…";
-        if (password !== undefined) connector.command = ["nmcli", "dev", "wifi", "connect", net.ssid, "password", password];
-        else if (known.indexOf(net.ssid) >= 0) connector.command = ["nmcli", "connection", "up", "id", net.ssid];
-        else connector.command = ["nmcli", "dev", "wifi", "connect", net.ssid];
+        lastSsid = net.ssid;
+        const profile = profileFor(net.ssid);
+        const hasPassword = password !== undefined;
+        if (hasPassword) {
+            connector.command = profile
+                ? ["nmcli", "--ask", "connection", "up", "uuid", profile.uuid]
+                : ["nmcli", "--ask", "device", "wifi", "connect", net.ssid];
+            pendingPassword = password;
+        } else {
+            connector.command = profile
+                ? ["nmcli", "connection", "up", "uuid", profile.uuid]
+                : ["nmcli", "device", "wifi", "connect", net.ssid];
+        }
+        sendPassword = hasPassword;
+        connector.stdinEnabled = hasPassword;
         connector.running = true;
     }
 
     function pick(net) {
         if (net.inUse) return;
-        if (net.secure && known.indexOf(net.ssid) < 0) asking = net.ssid;
+        if (!profilesLoaded) {
+            status = "Loading saved Wi-Fi connections…";
+            return;
+        }
+        if (net.secure && !profileFor(net.ssid)) asking = net.ssid;
         else connectTo(net);
     }
 
@@ -79,13 +103,19 @@ PanelWindow {
     }
 
     Process {
-        id: knownProc
-        command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]
+        id: profilesProc
+        command: ["bash", Quickshell.shellPath("scripts/network-profiles.sh")]
         stdout: StdioCollector {
             onStreamFinished: {
-                popup.known = this.text.split("\n").map(l => popup.splitFields(l))
-                    .filter(f => (f[1] || "").indexOf("wireless") >= 0).map(f => f[0]);
+                popup.profiles = this.text.split("\n").filter(l => l !== "").map(l => l.split("\t"))
+                    .filter(f => (f[1] || "") !== "").map(f => ({ uuid: f[0], ssid: f[1] }));
             }
+        }
+        stderr: StdioCollector { id: profilesErr }
+        onExited: code => {
+            popup.profilesLoaded = true;
+            if (code !== 0)
+                popup.status = "Unable to read saved Wi-Fi connections: " + profilesErr.text.trim().split("\n")[0];
         }
     }
 
@@ -110,9 +140,20 @@ PanelWindow {
         id: connector
         stdout: StdioCollector {}
         stderr: StdioCollector { id: err }
+        stdinEnabled: false
+        onStarted: {
+            if (popup.sendPassword) {
+                write(popup.pendingPassword + "\n");
+                popup.pendingPassword = "";
+                popup.sendPassword = false;
+                stdinEnabled = false;
+            }
+        }
         onExited: code => {
-            popup.status = code === 0 ? "Connected" : "Failed: " + err.text.trim().split("\n")[0];
-            popup.asking = "";
+            const msg = err.text.trim().split("\n")[0];
+            popup.status = code === 0 ? "Connected" : "Failed: " + msg;
+            // A saved profile without a usable password: ask for one instead of just failing
+            popup.asking = code !== 0 && /password|secrets/i.test(err.text) ? popup.lastSsid : "";
             popup.refresh();
         }
     }
@@ -246,9 +287,9 @@ PanelWindow {
                                 width: parent.width - go.width - 8
                                 password: true
                                 placeholder: "Password"
-                                onAccepted: t => popup.connectTo(net.modelData, t)
+                                onAccepted: t => { popup.connectTo(net.modelData, t); pw.text = ""; }
                             }
-                            Btn { id: go; label: "Connect"; primary: true; onClicked: popup.connectTo(net.modelData, pw.text) }
+                            Btn { id: go; label: "Connect"; primary: true; onClicked: { popup.connectTo(net.modelData, pw.text); pw.text = ""; } }
                         }
                     }
                 }
