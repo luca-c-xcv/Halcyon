@@ -12,6 +12,7 @@ PanelWindow {
     property bool open: false
     property string query: ""
     signal powerRequested()
+    signal settingsRequested()
 
     function show(prefill) {
         const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "";
@@ -198,7 +199,7 @@ PanelWindow {
 
                     Rectangle {
                         id: box
-                        width: parent.width - viewBtn.width - powerBtn.width - 2 * parent.spacing
+                        width: parent.width - viewBtn.width - settingsBtn.width - powerBtn.width - 3 * parent.spacing
                         height: 52
                         radius: Theme.radius
                         color: Theme.hover
@@ -265,6 +266,27 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Conf.setSection("ui", "launcherGrid", Conf.ui.launcherGrid !== true)
+                        }
+                    }
+
+                    Rectangle {
+                        id: settingsBtn
+                        width: 52; height: 52; radius: Theme.radius
+                        color: settingsMa.containsMouse ? Theme.hoverStrong : Theme.hover
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf013"
+                            font.family: Theme.font
+                            font.pixelSize: Theme.fontSize + 4
+                            color: Theme.text
+                        }
+                        MouseArea {
+                            id: settingsMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { launcher.open = false; launcher.settingsRequested(); }
                         }
                     }
 
