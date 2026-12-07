@@ -93,7 +93,7 @@ install_deps() {
         pacman)
             install_pkgs hyprland hyprlock hypridle networkmanager network-manager-applet \
                 pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
-                playerctl brightnessctl jq imagemagick unzip fontconfig git curl \
+                playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
                 wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils \
                 libnotify gnome-keyring polkit-gnome seahorse sound-theme-freedesktop power-profiles-daemon
             have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
@@ -107,7 +107,7 @@ install_deps() {
         dnf)
             install_pkgs hyprland hyprlock hypridle NetworkManager network-manager-applet \
                 pipewire wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl \
-                brightnessctl jq ImageMagick unzip fontconfig git curl pulseaudio-utils \
+                brightnessctl jq ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils \
                 wl-clipboard cups system-config-printer udisks2 xdg-utils \
                 libnotify gnome-keyring polkit-gnome seahorse sound-theme-freedesktop power-profiles-daemon
             for p in cliphist hyprsunset; do
@@ -123,7 +123,7 @@ install_deps() {
             run sudo apt-get update
             install_pkgs network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
-                unzip fontconfig git curl pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
                 libnotify-bin gnome-keyring libpam-gnome-keyring seahorse hyprpolkitagent sound-theme-freedesktop power-profiles-daemon
             for p in hyprland hyprlock hypridle; do
                 have "$p" || install_pkgs "$p" \
