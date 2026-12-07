@@ -269,6 +269,13 @@ Remote desktop: `wayvnc` is started from `hyprland.conf` on `127.0.0.1:5900` onl
 
 Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshell/scripts/binds.py`).
 
+### License and contributing
+
+Copyright (C) 2026 Luca Canessa (luca-c-xcv). Halcyon is free software under the
+[GNU Affero General Public License v3.0](LICENSE): you may use, modify and redistribute it, and if you
+distribute it or offer a modified version over a network you must make the corresponding source available under the same
+license. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+
 ### Known limits
 
 - The file manager (`SUPER+N`) is `~/.local/bin/strata`.
