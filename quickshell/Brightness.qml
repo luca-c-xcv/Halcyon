@@ -7,6 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property real percent: 0
+    property real raw: 0
     property bool available: false
     signal changed()
     // Keyboard backlight (absent on most desktops)
@@ -22,13 +23,16 @@ Singleton {
     function refresh() { if (!reader.running) reader.running = true; }
 
     function setPercent(p) {
-        const v = Math.max(1, Math.min(100, Math.round(p)));
+        const v = Math.max(0, Math.min(100, Math.round(p)));
         root.percent = v;
-        setter.command = ["brightnessctl", "-e4", "-n2", "set", v + "%"];
+        // 0 means backlight really off; any other value keeps the raw minimum of 2
+        setter.command = v === 0 ? ["brightnessctl", "set", "0"] : ["brightnessctl", "-e4", "-n2", "set", v + "%"];
         setter.running = true;
     }
 
     function step(delta) {
+        // stepping down from the dimmest lit level goes to a real 0
+        if (delta < 0 && root.raw <= 2) { setPercent(0); return; }
         setter.command = ["brightnessctl", "-e4", "-n2", "set", Math.abs(delta) + "%" + (delta > 0 ? "+" : "-")];
         setter.running = true;
     }
@@ -40,7 +44,10 @@ Singleton {
             onStreamFinished: {
                 // device,class,current,percent%,max
                 const p = this.text.trim().split("\n")[0].split(",");
-                const pct = parseFloat((p[3] || "").replace("%", ""));
+                // brightnessctl reports linear percent, but values are set with -e4 (exponent 4): invert it so the slider matches
+                root.raw = parseFloat(p[2]);
+                const lin = parseFloat(p[2]) / parseFloat(p[4]);
+                const pct = isNaN(lin) ? NaN : (lin <= 0 ? 0 : Math.round(100 * Math.pow(lin, 0.25)));
                 root.available = !isNaN(pct);
                 if (root.available) root.percent = pct;
                 root.changed();
