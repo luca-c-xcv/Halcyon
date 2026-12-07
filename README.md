@@ -7,6 +7,8 @@ Quickshell shell, and adds a full **Settings window** so you rarely need to edit
 It does not depend on GNOME or KDE: secrets, authentication and networking are handled by
 standalone components.
 
+![Halcyon desktop](docs/screenshot.png)
+
 ## Contents
 
 1. [About](#1-about)
