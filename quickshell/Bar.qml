@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
@@ -13,6 +15,11 @@ PanelWindow {
     property bool secondary: false
     readonly property var order: secondary ? Conf.bar.order2 : Conf.bar.order
     readonly property var hiddenIds: secondary ? Conf.bar.hidden2 : Conf.bar.hidden
+    readonly property var overflowIds: (secondary ? Conf.bar.overflow2 : Conf.bar.overflow) || []
+    // Items moved into the "more" dropdown panel (Settings > Bar > Layout) that currently have something to show
+    readonly property var overflowItems: order.filter(k => k !== "sep" && k !== "more"
+        && overflowIds.indexOf(k) >= 0 && hiddenIds.indexOf(k) < 0 && kindOn(k))
+    property bool overflowOpen: false
 
     signal launcherRequested()
     signal notificationsToggled()
@@ -235,6 +242,8 @@ PanelWindow {
         case "mic": return Privacy.mic;
         case "bluetooth": return adapter !== null && adapter.enabled;
         case "brightness": return Brightness.available;
+        case "more": return overflowItems.length > 0;
+        case "tray": return SystemTray.items.values.filter(i => (Conf.bar.trayHidden || []).indexOf(i.id) < 0).length > 0;
         case "battery": return upDev !== null && upDev.isLaptopBattery && upDev.isPresent;
         default: return true;
         }
@@ -244,7 +253,7 @@ PanelWindow {
     readonly property var layout: {
         const o = order;
         const hid = hiddenIds;
-        const on = o.map(k => k !== "sep" && hid.indexOf(k) < 0 && kindOn(k));
+        const on = o.map(k => k !== "sep" && hid.indexOf(k) < 0 && (k === "more" || overflowIds.indexOf(k) < 0) && kindOn(k));
         const out = on.slice();
         let prev = false;
         for (let i = 0; i < o.length; i++) {
@@ -260,7 +269,7 @@ PanelWindow {
     readonly property var comps: ({
         sep: cSep, stats: cStats, weather: cWeather, usb: cUsb, caffeine: cCaffeine, night: cNight,
         camera: cCamera, mic: cMic, network: cNetwork, bluetooth: cBluetooth, brightness: cBrightness,
-        volume: cVolume, battery: cBattery, tray: cTray, clock: cClock, bell: cBell, gear: cGear, power: cPower
+        volume: cVolume, battery: cBattery, more: cMore, tray: cTray, clock: cClock, bell: cBell, gear: cGear, power: cPower
     })
 
     Component { id: cSep; Sep {} }
@@ -343,6 +352,14 @@ PanelWindow {
     }
     Component { id: cVolume; Volume { onClicked: bar.mixerToggled() } }
     Component { id: cBattery; Battery { onClicked: bar.batteryToggled() } }
+    Component {
+        id: cMore
+        Glyph {
+            icon: bar.overflowOpen ? "\uf077" : "\uf078"
+            tip: "More  (" + bar.overflowItems.length + ")"
+            onClicked: bar.overflowOpen = !bar.overflowOpen
+        }
+    }
     Component { id: cTray; Tray { window: bar } }
     Component { id: cClock; Clock { onClicked: bar.calendarToggled() } }
     Component {
@@ -370,6 +387,80 @@ PanelWindow {
         id: cPower
         Glyph { icon: "\uf011"; tip: "Power menu"; color: Theme.critical; onClicked: bar.powerRequested() }
     }
+
+
+    // ---- "More" dropdown panel: the items marked as low priority in Settings > Bar > Layout
+    PanelWindow {
+        id: overflowWin
+        screen: bar.screen
+        property real shown: bar.overflowOpen ? 1 : 0
+        property string hint: ""
+        Behavior on shown { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+        visible: bar.overflowOpen || shown > 0
+        anchors { top: !Theme.atBottom; bottom: Theme.atBottom; right: true }
+        margins { top: Theme.popupInset; bottom: Theme.popupInset; right: Theme.edge - Theme.shadowPad }
+        // Fits the icons; they wrap to a new row beyond 340 px (never narrower than the hint line)
+        readonly property real flowWidth: Math.max(140, flow.childrenRect.width)
+        implicitWidth: flowWidth + 32 + 2 * Theme.shadowPad
+        implicitHeight: flow.height + 8 + hintText.height + 32 + 2 * Theme.shadowPad
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: bar.overflowOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "qs-overflow"
+
+        HyprlandFocusGrab {
+            windows: [overflowWin]
+            active: bar.overflowOpen
+            onCleared: bar.overflowOpen = false
+        }
+
+        Card {
+            anchors { fill: parent; margins: Theme.shadowPad }
+            shown: overflowWin.shown
+            border.color: Theme.border
+            focus: true
+            Keys.onEscapePressed: bar.overflowOpen = false
+
+            Column {
+                anchors { fill: parent; margins: 16 }
+                spacing: 8
+
+                Flow {
+                    id: flow
+                    width: 340
+                    spacing: 16
+
+                    Repeater {
+                        model: bar.overflowItems
+
+                        Loader {
+                            id: oslot
+                            required property string modelData
+                            sourceComponent: modelData === "tray" ? cOverflowTray : bar.comps[modelData]
+                            HoverHandler {
+                                onHoveredChanged: overflowWin.hint = hovered && oslot.item && oslot.item.tip ? oslot.item.tip.split("\n").join("  ·  ") : ""
+                            }
+                        }
+                    }
+                }
+
+                // One fixed line so the window does not resize while hovering
+                Text {
+                    id: hintText
+                    width: parent.width
+                    height: Math.ceil(font.pixelSize * 1.4)
+                    text: overflowWin.hint
+                    elide: Text.ElideRight
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize - 2
+                    color: Theme.muted
+                }
+            }
+        }
+    }
+    // Tray menus must be anchored to the window that holds the icons
+    Component { id: cOverflowTray; Tray { window: overflowWin } }
 
     Row {
         id: right

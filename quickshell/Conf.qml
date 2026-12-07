@@ -27,6 +27,8 @@ Singleton {
     readonly property var rules: data.rules
     readonly property var power: data.power
     readonly property var notif: data.notif
+    readonly property real activeOpacity: data.activeOpacity
+    readonly property real inactiveOpacity: data.inactiveOpacity
     readonly property var slideshow: data.slideshow
 
     property var data: defaults()
@@ -34,20 +36,56 @@ Singleton {
     // Right-side bar items in display order; "sep" entries are dividers.
     function defaultOrder() {
         return ["stats", "sep", "weather", "usb", "caffeine", "night", "camera", "mic",
-            "sep", "network", "bluetooth", "brightness", "volume", "battery", "sep", "tray", "clock", "bell", "gear", "power"];
+            "sep", "network", "bluetooth", "brightness", "volume", "battery", "sep", "more", "tray", "clock", "bell", "gear", "power"];
     }
 
-    // Keeps a saved order valid: drops unknown ids and appends items added by newer versions.
+    // Keeps a saved order valid: drops unknown ids and inserts items added by newer versions
+    // after their predecessor in the default order.
     function cleanOrder(order) {
         const known = defaultOrder().filter(k => k !== "sep");
         const out = (order || []).filter(k => k === "sep" || known.indexOf(k) >= 0);
-        for (const k of known) if (out.indexOf(k) < 0) out.push(k);
+        for (let i = 0; i < known.length; i++) {
+            if (out.indexOf(known[i]) >= 0) continue;
+            let at = 0;
+            for (let j = i - 1; j >= 0; j--) {
+                const p = out.indexOf(known[j]);
+                if (p >= 0) { at = p + 1; break; }
+            }
+            out.splice(at, 0, known[i]);
+        }
         return out;
     }
 
     // The bar has two layouts: primary screen (order/hidden) and the others (order2/hidden2).
     function orderKey(sec) { return sec ? "order2" : "order"; }
     function hiddenKey(sec) { return sec ? "hidden2" : "hidden"; }
+    // Items listed here leave the bar and show in the "more" dropdown panel instead.
+    function overflowKey(sec) { return sec ? "overflow2" : "overflow"; }
+
+    function toggleOverflowItem(id, sec) {
+        if (id === "more" || id === "sep") return;
+        const o = (data.bar[overflowKey(sec)] || []).slice();
+        const i = o.indexOf(id);
+        if (i >= 0) o.splice(i, 1); else o.push(id);
+        setSection("bar", overflowKey(sec), o);
+    }
+
+    // Tray apps (by SNI id) that are never shown in the bar tray.
+    function trayHiddenList() { return data.bar.trayHidden || []; }
+    function isTrayHidden(id) { return trayHiddenList().indexOf(id) >= 0; }
+    function toggleTrayHidden(id) {
+        const h = trayHiddenList().slice();
+        const i = h.indexOf(id);
+        if (i >= 0) h.splice(i, 1); else h.push(id);
+        setSection("bar", "trayHidden", h);
+    }
+
+    // Qt date/time format for the bar clock, from the Date & time settings.
+    function clockFormat() {
+        const b = data.bar;
+        const t = (b.clock24 === false ? "h:mm" : "HH:mm") + (b.clockSeconds === true ? ":ss" : "") + (b.clock24 === false ? " AP" : "");
+        return b.showDate === false ? t : (b.dateFormat || "ddd d MMM") + "  " + t;
+    }
 
     function moveBarItem(from, to, sec) {
         const o = data.bar[orderKey(sec)].slice();
@@ -76,6 +114,7 @@ Singleton {
 
     function resetBarLayout(sec) {
         setSection("bar", hiddenKey(sec), sec ? secondaryHidden() : []);
+        setSection("bar", overflowKey(sec), []);
         setSection("bar", orderKey(sec), defaultOrder());
     }
 
@@ -177,6 +216,8 @@ Singleton {
             devices: {},
             accent: "#8ab4f8",
             idle: { lock: 5, dpms: 6, suspend: 30 },
+            activeOpacity: 0.95,
+            inactiveOpacity: 0.85,
             ui: {},
             widgets: {},
             weather: { city: "", units: "C" },
@@ -184,8 +225,8 @@ Singleton {
             muted: {},
             favorites: [],
             recents: [],
-            // primary (screen name, "" = first), secondary (show bars on other screens), order2/hidden2 (their layout), autoColor; shape (islands|single|docked), position (top|bottom), wsStyle, iconSize (0 = default); order / hidden: right-side layout; compact, autoHide, margin (px), radius (px), opacity (0-1)
-            bar: { order: defaultOrder(), hidden: [], order2: defaultOrder(), hidden2: secondaryHidden(), primary: "", secondary: true, autoColor: false, shape: "islands", position: "top", wsStyle: "icons", iconSize: 0, compact: false, autoHide: false, margin: 8, radius: 12, opacity: 0.95 },
+            // primary (screen name, "" = first), secondary (show bars on other screens), order2/hidden2 (their layout), autoColor; shape (islands|single|docked), position (top|bottom), wsStyle, iconSize (0 = default); order / hidden / showDate (short date next to the clock), trayHidden (tray app ids never shown), overflow (ids shown in the "more" dropdown panel): right-side layout; compact, autoHide, margin (px), radius (px), opacity (0-1)
+            bar: { order: defaultOrder(), hidden: [], overflow: [], order2: defaultOrder(), hidden2: secondaryHidden(), overflow2: [], trayHidden: [], showDate: true, clock24: true, clockSeconds: false, dateFormat: "ddd d MMM", primary: "", secondary: true, autoColor: false, shape: "islands", position: "top", wsStyle: "icons", iconSize: 0, compact: false, autoHide: false, margin: 8, radius: 12, opacity: 0.95 },
             // sound; quiet hours (from/to as "HH:MM"); rules: app -> "normal" | "silent" | "priority" | "quiet"
             notif: { sound: true, schedule: false, from: "22:00", to: "07:00", rules: {} },
             slideshow: { enabled: false, minutes: 30, shuffle: true },
@@ -225,6 +266,13 @@ Singleton {
     function setAccent(color) {
         data.accent = color;
         touch();
+    }
+    function setWindowOpacity(active, inactive) {
+        data.activeOpacity = Math.max(0.3, Math.min(1, Number(active)));
+        data.inactiveOpacity = Math.max(0.3, Math.min(1, Number(inactive)));
+        touch();
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:active_opacity", data.activeOpacity.toFixed(2)]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:inactive_opacity", data.inactiveOpacity.toFixed(2)]);
     }
     function setSection(section, key, value) {
         data[section][key] = value;
@@ -295,8 +343,11 @@ Singleton {
         out += "\ngeneral {\n    col.active_border = " + hexRgba(data.accent) + "\n}\n";
         if (data.ui.animations !== undefined)
             out += "\nanimations {\n    enabled = " + data.ui.animations + "\n}\n";
+        out += "\ndecoration {\n";
         if (data.ui.blur !== undefined)
-            out += "\ndecoration {\n    blur {\n        enabled = " + data.ui.blur + "\n    }\n}\n";
+            out += "    blur {\n        enabled = " + data.ui.blur + "\n    }\n";
+        out += "    active_opacity = " + Number(data.activeOpacity).toFixed(2) + "\n";
+        out += "    inactive_opacity = " + Number(data.inactiveOpacity).toFixed(2) + "\n}\n";
 
         let plain = "", pads = "", cursor = "";
         for (const key in data.input) {
@@ -414,12 +465,15 @@ Singleton {
         try {
             const loaded = JSON.parse(raw);
             const d = defaults();
+            const hasStoredOpacity = loaded.activeOpacity !== undefined || loaded.inactiveOpacity !== undefined;
             root.data = {
                 monitors: loaded.monitors || d.monitors,
                 input: loaded.input || d.input,
                 devices: loaded.devices || d.devices,
                 accent: loaded.accent || d.accent,
                 idle: Object.assign(d.idle, loaded.idle || {}),
+                activeOpacity: loaded.activeOpacity === undefined ? d.activeOpacity : loaded.activeOpacity,
+                inactiveOpacity: loaded.inactiveOpacity === undefined ? d.inactiveOpacity : loaded.inactiveOpacity,
                 ui: loaded.ui || d.ui,
                 widgets: loaded.widgets || d.widgets,
                 weather: Object.assign(d.weather, loaded.weather || {}),
@@ -437,6 +491,7 @@ Singleton {
             root.data.bar.order = cleanOrder(root.data.bar.order);
             root.data.bar.order2 = cleanOrder(root.data.bar.order2);
             root.data.quick.order = cleanQuick(root.data.quick.order);
+            if (hasStoredOpacity) root.save();
         } catch (e) {
             // first run: keep defaults
         }

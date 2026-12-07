@@ -34,7 +34,7 @@ Scope {
         // Docked with the lid closed and the external screen unplugged: wake the laptop screen and apply the undocked action
         if (lidClosed && internalOff && externalCount === 0) {
             internalOff = false;
-            Quickshell.execDetached(["hyprctl", "reload"]);
+            Quickshell.execDetached(["sh", "-c", "hyprctl reload; sleep 1; hyprctl dispatch dpms on"]);
             runLid(onBattery ? cfg.lidBattery : cfg.lidAc);
         }
     }
@@ -62,7 +62,8 @@ Scope {
         const sleeps = action === "suspend" || action === "hibernate" || action === "poweroff";
         if (cfg.lidLock && action !== "poweroff") Quickshell.execDetached(["loginctl", "lock-session"]);
         if (docked && !sleeps && cfg.dockedScreenOff && internalName !== "") {
-            Quickshell.execDetached(["hyprctl", "keyword", "monitor", internalName + ",disable"]);
+            // dpms off first: a disabled output can otherwise keep displaying its last frame
+            Quickshell.execDetached(["sh", "-c", 'hyprctl dispatch dpms off "$1"; sleep 0.3; hyprctl keyword monitor "$1,disable"', "sh", internalName]);
             internalOff = true;
         }
         if (sleeps) {
@@ -91,7 +92,7 @@ Scope {
             lidDelay.stop();
             if (internalOff) {
                 internalOff = false;
-                Quickshell.execDetached(["hyprctl", "reload"]);
+                Quickshell.execDetached(["sh", "-c", "hyprctl reload; sleep 1; hyprctl dispatch dpms on"]);
             }
         }
     }

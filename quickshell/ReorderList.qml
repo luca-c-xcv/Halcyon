@@ -5,11 +5,13 @@ Item {
     id: list
     property var order: []
     property var hidden: []
+    property var overflow: []
     property var names: ({})
     readonly property int rowH: 38
 
     signal moved(int from, int to)
     signal toggled(string id)
+    signal overflowToggled(string id)
     signal removed(int index)
 
     height: order.length * rowH + 8
@@ -23,6 +25,8 @@ Item {
             required property int index
             readonly property bool isSep: modelData === "sep"
             readonly property bool off: list.hidden.indexOf(modelData) >= 0
+            readonly property bool inMore: list.overflow.indexOf(modelData) >= 0
+            readonly property bool movable: !isSep && modelData !== "more"
             width: list.width
             height: list.rowH
             y: index * list.rowH
@@ -69,6 +73,19 @@ Item {
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize
                     color: Theme.text
+                }
+                Text {
+                    visible: slot.movable
+                    anchors { right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter }
+                    text: "\uf078"
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize
+                    color: slot.inMore ? Theme.accent : Theme.muted
+                    opacity: slot.inMore ? 1 : 0.5
+                    MouseArea {
+                        anchors { fill: parent; margins: -8 }
+                        onClicked: list.overflowToggled(slot.modelData)
+                    }
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
