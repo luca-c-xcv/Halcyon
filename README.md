@@ -1,34 +1,155 @@
-# Halcyon — a Quickshell desktop for Hyprland
+# Halcyon
 
-Bar, notifications, quick settings, launcher, OSD, lock screen, wallpaper picker and a
-**Settings window** (mouse/touchpad, displays, keyboard, sound, Wi-Fi, Bluetooth, power/idle,
-wallpaper & accent). Your Hyprland `.conf` and keymap are kept; only the pieces that used
-waybar/swaync/wofi/i3 scripts now call Quickshell.
+**A complete, desktop-environment-neutral Wayland desktop built on [Hyprland](https://hyprland.org) and [Quickshell](https://quickshell.org).**
 
-> **Status:** written without access to a Hyprland/Quickshell machine. QML syntax was
-> checked, the installer was run against a throw-away `$HOME`, but nothing has been run
-> live. Expect small fixes on first start: run `qs` in a terminal, errors are printed there.
+Halcyon replaces the usual pile of waybar / swaync / wofi / i3 helper scripts with a single
+Quickshell shell, and adds a full **Settings window** so you rarely need to edit config files.
+It does not depend on GNOME or KDE: secrets, authentication and networking are handled by
+standalone components.
 
-## Install (on the target machine)
+## Contents
+
+1. [About](#1-about)
+2. [Requirements](#2-requirements)
+3. [Installation](#3-installation)
+4. [Usage](#4-usage) (keymap, bar, settings)
+5. [Reference](#5-reference) (known limits, design notes)
+
+## 1. About
+
+What you get:
+
+- **Bar** with workspaces and window icons, media, system stats, weather, clock, network, Bluetooth,
+  volume, battery, tray and a configurable "More" overflow menu.
+- **Launcher**, **dashboard**, **overview**, **notification centre** (with history), **quick settings**,
+  **clipboard history**, **volume mixer**, **wallpaper picker**, OSDs and a **lock screen**.
+- **Settings window**: mouse/touchpad, displays, keyboard, sound, Wi-Fi, Bluetooth, power & idle,
+  keyring, shortcuts editor, date & time, wallpaper & theme, window rules, backup and more.
+- **Generic keyring and Wi-Fi secrets**: `gnome-keyring` used only as a standalone Secret Service,
+  `nm-applet` as the NetworkManager secret agent and a polkit agent, all started from `hyprland.conf`.
+- **Laptop-aware power handling**: lid, docking and external-monitor behaviour, idle/lock/suspend.
+- **Optional remote desktop** with `wayvnc`, reachable only through an SSH tunnel.
+
+Your Hyprland `.conf` and keymap are kept; only the pieces that used other bars/launchers now call Quickshell.
+
+> **Status:** developed and used daily on Ubuntu 26.04 (ThinkPad T590). Other distros are
+> supported by the installer but less tested. If something fails on first start, run `qs` in a
+> terminal: errors are printed there.
+
+## 2. Requirements
+
+Halcyon needs Hyprland and Quickshell plus the tools below. Everything is in the distro
+repositories except where noted.
+
+| Group | Packages (upstream names) |
+|---|---|
+| Compositor / shell | `hyprland hyprlock hypridle quickshell swaybg` |
+| Audio | `pipewire wireplumber pactl` (PulseAudio compatibility), `pavucontrol`, `playerctl`, `sound-theme-freedesktop` |
+| Network / Bluetooth | `networkmanager nm-applet`, `bluez blueman` |
+| Secrets / auth | `gnome-keyring` (Secret Service only), a polkit agent (`hyprpolkitagent`, `polkit-gnome`, ...), `polkit` (`pkexec`) |
+| Power / hardware | `upower power-profiles-daemon brightnessctl udisks2` |
+| Utilities | `jq curl imagemagick unzip fontconfig git python3 glib2` (`gdbus`) `xdg-utils libnotify` |
+| Clipboard / screenshots | `wl-clipboard cliphist grim flameshot wofi` |
+| Printing | `cups system-config-printer` |
+| Night light | `hyprsunset` |
+| Remote desktop | `wayvnc openssh-server` |
+| Font | *SauceCodePro Nerd Font Propo* (the installer downloads it) |
+| Optional | `plocate` (launcher file search), `terminator` (second-terminal bind), `seahorse` (keyring browser) |
+
+### Install the requirements by hand
+
+**Arch Linux**
+```bash
+sudo pacman -S --needed hyprland hyprlock hypridle networkmanager network-manager-applet \
+  pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
+  playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
+  wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils libnotify gnome-keyring \
+  polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon hyprsunset
+yay -S quickshell            # AUR
+```
+
+**Fedora**
+```bash
+sudo dnf install hyprland hyprlock hypridle NetworkManager network-manager-applet pipewire \
+  wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl brightnessctl jq \
+  ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils wl-clipboard \
+  cups system-config-printer udisks2 xdg-utils libnotify gnome-keyring polkit-gnome seahorse \
+  wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon
+sudo dnf copr enable errornointernet/quickshell && sudo dnf install quickshell
+# cliphist and hyprsunset: install from a COPR or build them if your release lacks them
+```
+
+**Ubuntu / Debian** (Hyprland packages need a recent release, e.g. Ubuntu 25.10+/26.04 or Debian testing)
+```bash
+sudo apt update
+sudo apt install network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
+  pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick unzip fontconfig git \
+  curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer \
+  udisks2 xdg-utils libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server \
+  hyprpolkitagent sound-theme-freedesktop power-profiles-daemon hyprland hyprlock hypridle \
+  cliphist hyprsunset qml6-module-qtquick-effects plocate
+```
+Quickshell is not packaged for apt: build it from source (see below, or `./install.sh --build-quickshell`).
+`libpam-gnome-keyring` unlocks the keyring with your login password.
+
+Brightness control needs your user in the `video` group:
+`sudo usermod -aG video $USER`, then log out and in.
+
+## 3. Installation
+
+### Option A: with the installer (recommended)
 
 ```bash
-./install.sh --all          # deps + font + wallpaper + configs
-./install.sh --with-hypr    # only configs (backs up an existing hyprland.conf)
-./install.sh --dry-run --all
+git clone <this repository> Halcyon && cd Halcyon
+./install.sh --dry-run --all     # preview what would change
+./install.sh --all               # dependencies + font + wallpaper + configs
 ```
 
-Quickshell needs to be installed (`--build-quickshell` builds it from source on Debian/Ubuntu;
-needs PAM and Bluetooth support, which are on by default). Then log out/in, or run `qs`.
+Then log out and pick **Hyprland** in your display manager (or run `qs` in a running session).
 
-Repository layout mirrors `~/.config`; `install.sh` copies each folder to its place:
+| Option | Effect |
+|---|---|
+| `--all` | deps + font + wallpaper + Hyprland configs + disables conflicting notification daemons |
+| `--deps` | install dependencies with pacman / dnf / apt (uses `sudo`) |
+| `--build-quickshell` | build and install Quickshell from source (use when no package exists) |
+| `--font` | install SauceCodePro Nerd Font into `~/.local/share/fonts` |
+| `--wallpaper` | generate a default wallpaper if missing |
+| `--with-hypr` | install `hypr/hyprland.conf`, `hypridle.conf` (the old `hyprland.conf` is backed up) |
+| `--disable-services` | disable swaync/dunst/mako user services (they conflict with Quickshell) |
+| `--dry-run`, `-y`, `-h` | preview, no confirmation, help |
+
+With no option the script only copies the Quickshell config. Replaced files are kept as `*.bak.<timestamp>`.
+
+### Option B: by hand
+
+1. Install the [requirements](#install-the-requirements-by-hand) for your distro.
+2. Install Quickshell (`quickshell` package, or build from source:
+   `git clone https://github.com/quickshell-mirror/quickshell && cd quickshell &&
+   cmake -GNinja -B build -DCMAKE_BUILD_TYPE=Release -DCRASH_REPORTER=OFF && cmake --build build &&
+   sudo cmake --install build`; the build needs the Qt 6 development packages, PAM and PipeWire headers).
+3. Copy the configuration:
+   ```bash
+   mkdir -p ~/.config/quickshell ~/.config/hypr
+   cp -r quickshell/. ~/.config/quickshell/
+   cp -n hypr/hypridle.conf ~/.config/hypr/
+   cp -b hypr/hyprland.conf ~/.config/hypr/      # or merge it into your own file
+   touch ~/.config/hypr/qs-windowrules.conf
+   ```
+4. Install the *SauceCodePro Nerd Font* (`SourceCodePro.zip` from the
+   [Nerd Fonts releases](https://github.com/ryanoasis/nerd-fonts/releases)) into `~/.local/share/fonts` and run `fc-cache -f`.
+5. Add your user to the `video` group, log out and start Hyprland.
+
+### Repository layout
+
+The repository mirrors `~/.config`; the repo is the source of truth and `install.sh` copies each folder to its place:
 
 ```
-halcyon/
+Halcyon/
 ├── install.sh            installer (run from here)
 ├── README.md             this documentation
 ├── quickshell/           -> ~/.config/quickshell/
 │   ├── shell.qml, *.qml, qmldir
-│   ├── scripts/          helper shell scripts
+│   ├── scripts/          helper shell/python scripts
 │   └── pam/              lock-screen PAM config
 └── hypr/                 -> ~/.config/hypr/
     ├── hyprland.conf
@@ -44,9 +165,11 @@ Installed files:
 | Generated settings | `~/.config/hypr/qs-settings.{json,conf}` (sourced at the end of `hyprland.conf`) |
 | Idle config | `~/.config/hypr/hypridle.conf` (rewritten by the Power page) |
 
-## Keymap
+## 4. Usage
 
-`hypr/hyprland.conf` is your original file. Differences:
+### Keymap
+
+`hypr/hyprland.conf` is based on a stock i3-style layout. Notable binds:
 
 | Key | Before | Now |
 |---|---|---|
@@ -68,7 +191,7 @@ Quickshell lock. Everything else (workspaces, resize submap, scratchpad, media k
 
 All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` lists them.
 
-## Bar and panels
+### Bar and panels
 
 - **Launcher button** (left): opens the launcher. **Workspaces**: only existing ones are shown, each with
   its windows as app icons. Click an icon to focus, middle-click to close, right-click for a menu
@@ -100,7 +223,7 @@ All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` list
   (Wi-Fi, Bluetooth, DND, power profile, night light, keep awake, animations, blur); right-click = Settings.
 - **Clipboard history** (`SUPER+ALT+V`) uses `cliphist` + `wl-clipboard`; Quickshell starts the watchers itself.
 
-## Settings window (`SUPER+C`, or right-click the gear in the bar)
+### Settings window (`SUPER+C`, or right-click the gear in the bar)
 
 - **Mouse & touchpad** – speed, acceleration profile, natural scroll, left-handed, scroll speed,
   focus-follows-mouse (4 modes, floating-window behaviour, refocus on pointer events), pointer hide, tap-to-click etc., plus per-device overrides.
@@ -132,19 +255,13 @@ Mechanism: values are applied live with `hyprctl keyword …` and saved to
 `hyprland.conf`, so it overrides the defaults above. Per-device overrides apply via `hyprctl reload`.
 Delete both files to return to your original config.
 
-## Dependencies
+## 5. Reference
 
-`quickshell hyprland hyprlock hypridle swaybg pipewire wireplumber pactl networkmanager bluez upower
-brightnessctl playerctl jq wofi flameshot pavucontrol blueman cliphist wl-clipboard hyprsunset cups
-system-config-printer udisks2 curl imagemagick xdg-utils libnotify grim python3 polkit (`pkexec`) glib2 (`gdbus`) sound-theme-freedesktop power-profiles-daemon` (Debian/Ubuntu also
-`qml6-module-qtquick-effects` for the blurred lock screen)
-(optional: `plocate` for fast `/` file search in the launcher, `terminator` for the `SUPER+CTRL+RETURN` second-terminal bind, `seahorse` to browse the keyring) and the "SauceCodePro Nerd Font Propo" font.
+### Secrets, authentication and remote desktop
 
-Secrets and authentication (DE-neutral, started from `hyprland.conf`; needed for Wi-Fi passwords, app
-keyrings and password prompts): `gnome-keyring` (used only as a standalone Secret Service),
-`network-manager-applet` / `network-manager-gnome` (`nm-applet`, the NetworkManager secret agent),
-a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`). On Debian/Ubuntu also `libpam-gnome-keyring` so the keyring
-unlocks with your login password.
+Secrets and authentication are DE-neutral and started from `hyprland.conf`; they are needed for Wi-Fi passwords, app
+keyrings and password prompts: `gnome-keyring` (standalone Secret Service only), `nm-applet` (the NetworkManager secret agent)
+and a polkit agent (`hyprpolkitagent`, or `lxqt-policykit` / `polkit-gnome` / `polkit-kde-agent-1`).
 
 Remote desktop: `wayvnc` is started from `hyprland.conf` on `127.0.0.1:5900` only (nothing is exposed on the network) and
 `openssh-server` provides the tunnel. Enable SSH with `sudo systemctl enable --now ssh`, then from another machine run
@@ -152,7 +269,7 @@ Remote desktop: `wayvnc` is started from `hyprland.conf` on `127.0.0.1:5900` onl
 
 Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshell/scripts/binds.py`).
 
-## Known limits
+### Known limits
 
 - The file manager (`SUPER+N`) is `~/.local/bin/strata`.
 - Auto-hide only reveals the bar from the top edge; popups opened from it stay until you click away.
@@ -164,9 +281,9 @@ Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshe
 
 - Unlock uses PAM `pam_unix` (`pam/password.conf`); fingerprint is not supported.
 - Cursor size is an env var in `hyprland.conf` (needs a restart), so it is not in Settings.
-- `hyprland.conf` is the zip's Hyprland-version syntax (`windowrule { match:… }`, `gesture =`).
+- `hyprland.conf` uses the Hyprland 0.53 syntax (`windowrule { match:… }`, `gesture =`).
 
-## Look and feel
+### Look and feel
 
 - Shared design tokens live in `Theme.qml` (spacing, radii, motion, colours); popups use `Card.qml`.
 - Popups, launcher and cheat sheet fade/slide in; buttons fade on hover and shrink slightly on press; the
