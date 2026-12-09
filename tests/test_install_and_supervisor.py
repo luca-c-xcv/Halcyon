@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+import os
+from pathlib import Path
+import signal
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class IsolatedTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.bin = self.base / "bin"
+        self.bin.mkdir()
+        self.home = self.base / "home"
+        self.home.mkdir()
+        self.temp = self.base / "temp"
+        self.temp.mkdir()
+        for name in ("date", "dirname", "grep", "sed", "tr"):
+            (self.bin / name).symlink_to(shutil.which(name))
+        self.env = {
+            "PATH": str(self.bin),
+            "HOME": str(self.home),
+            "USER": "installer-test",
+            "TMPDIR": str(self.temp),
+            "LC_ALL": "C",
+        }
+        self.stub("id", 'echo "installer-test video"')
+
+    def stub(self, name, body):
+        path = self.bin / name
+        path.write_text("#!/bin/sh\n" + body + "\n")
+        path.chmod(0o755)
+
+    def run_script(self, path, *args):
+        return subprocess.run(
+            ["/bin/bash", str(path), *args],
+            env=self.env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=15,
+        )
+
+    def test_fresh_all_dry_run_has_no_filesystem_effects(self):
+        self.stub("apt-get", "exit 0")
+        result = self.run_script(ROOT / "install.sh", "--all", "--dry-run", "--yes")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        for expected in (
+            "sudo apt-get install -y hyprland",
+            "Building Quickshell from source",
+            "Installing SauceCodePro Nerd Font",
+            "Installing Strata file manager",
+            "strata-install.sh",
+        ):
+            self.assertIn(expected, result.stdout)
+        self.assertEqual(list(self.temp.iterdir()), [])
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_bulk_failure_retries_packages_and_reports_failure(self):
+        self.stub("apt-get", "exit 0")
+        self.stub("Hyprland", "exit 0")
+        self.env["PACKAGE_LOG"] = str(self.base / "packages")
+        self.stub(
+            "sudo",
+            'echo "$*" >> "$PACKAGE_LOG"\n'
+            'case "$*" in *"install -y network-manager "*) exit 1 ;; '
+            '*"install -y wayvnc") exit 1 ;; esac\nexit 0',
+        )
+        result = self.run_script(ROOT / "install.sh", "--deps", "--yes")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Could not install package 'wayvnc'", result.stdout)
+        self.assertIn("install -y network-manager\n", Path(self.env["PACKAGE_LOG"]).read_text())
+        self.assertNotIn("Installing Quickshell config", result.stdout)
+
+    def test_strata_without_desktop_entry_preserves_folder_default(self):
+        strata = self.home / ".local/bin"
+        strata.mkdir(parents=True)
+        (strata / "strata").write_text("#!/bin/sh\n")
+        (strata / "strata").chmod(0o755)
+        self.env["MIME_LOG"] = str(self.base / "mime")
+        self.stub("xdg-mime", ': > "$MIME_LOG"')
+        result = self.run_script(ROOT / "install.sh", "--strata", "--yes")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("desktop entry is missing", result.stdout)
+        self.assertFalse(Path(self.env["MIME_LOG"]).exists())
+
+    def test_missing_hyprland_package_stops_install(self):
+        self.stub("apt-get", "exit 0")
+        self.stub(
+            "sudo",
+            'case "$*" in *"install -y hyprland"*) exit 42 ;; esac\nexit 0',
+        )
+        result = self.run_script(ROOT / "install.sh", "--deps", "--yes")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Hyprland could not be installed", result.stdout)
+        self.assertNotIn("Installing Quickshell config", result.stdout)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_supervisor_restarts_and_stops_after_clean_exit(self):
+        self.env["COUNT_FILE"] = str(self.base / "count")
+        self.stub("sleep", "exit 0")
+        self.stub(
+            "qs",
+            'if [ -e "$COUNT_FILE" ]; then exit 0; fi\n'
+            ': > "$COUNT_FILE"\nexit 1',
+        )
+        result = self.run_script(ROOT / "quickshell/scripts/qs-supervise.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(Path(self.env["COUNT_FILE"]).exists())
+
+    def test_supervisor_limits_crash_loop(self):
+        self.env["NOTICE_FILE"] = str(self.base / "notice")
+        self.stub("sleep", "exit 0")
+        self.stub("qs", "exit 23")
+        self.stub("notify-send", ': > "$NOTICE_FILE"')
+        result = self.run_script(ROOT / "quickshell/scripts/qs-supervise.sh")
+        self.assertEqual(result.returncode, 23, result.stdout)
+        self.assertTrue(Path(self.env["NOTICE_FILE"]).exists())
+
+    def test_supervisor_terminates_its_child(self):
+        self.env["CHILD_FILE"] = str(self.base / "child")
+        self.stub("qs", 'echo "$$" > "$CHILD_FILE"\nexec /bin/sleep 30')
+        process = subprocess.Popen(
+            ["/bin/sh", str(ROOT / "quickshell/scripts/qs-supervise.sh")],
+            env=self.env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(lambda: process.poll() is None and process.kill())
+        child_file = Path(self.env["CHILD_FILE"])
+        for _ in range(100):
+            if child_file.exists() and child_file.stat().st_size:
+                break
+            time.sleep(0.01)
+        self.assertTrue(child_file.exists())
+        child = int(child_file.read_text())
+        process.send_signal(signal.SIGTERM)
+        self.assertEqual(process.wait(timeout=5), 0)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(child, 0)
+
+    def test_portal_recovers_failed_backend_after_import(self):
+        self.env["PORTAL_LOG"] = str(self.base / "portal-log")
+        self.stub("dbus-update-activation-environment", 'echo import >> "$PORTAL_LOG"')
+        self.stub("systemctl", 'echo "$*" >> "$PORTAL_LOG"\nexit 0')
+        result = self.run_script(ROOT / "quickshell/scripts/portal-start.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        lines = Path(self.env["PORTAL_LOG"]).read_text().splitlines()
+        self.assertEqual(lines[0], "import")
+        self.assertIn("--user reset-failed xdg-desktop-portal-hyprland.service", lines)
+        self.assertIn("--user start --no-block xdg-desktop-portal-hyprland.service", lines)
+
+    def test_portal_does_not_restart_healthy_backend(self):
+        self.env["PORTAL_LOG"] = str(self.base / "portal-log")
+        self.stub("dbus-update-activation-environment", "exit 0")
+        self.stub("systemctl", 'echo "$*" >> "$PORTAL_LOG"\nexit 1')
+        result = self.run_script(ROOT / "quickshell/scripts/portal-start.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(len(Path(self.env["PORTAL_LOG"]).read_text().splitlines()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
