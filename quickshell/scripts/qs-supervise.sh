@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs Quickshell and restarts it if it crashes, so the bar/launcher never stay gone.
+# A clean exit (e.g. `qs kill`) stops the loop; more than 5 crashes within 60 s gives up
+# (to avoid a restart storm on a broken config) and sends a notification.
+crashes=0
+window_start=$(date +%s)
+while :; do
+    qs
+    code=$?
+    [ "$code" -eq 0 ] && exit 0
+    now=$(date +%s)
+    if [ $((now - window_start)) -gt 60 ]; then crashes=0; window_start=$now; fi
+    crashes=$((crashes + 1))
+    if [ "$crashes" -gt 5 ]; then
+        command -v notify-send >/dev/null 2>&1 &&
+            notify-send -u critical "Quickshell keeps crashing" "Gave up restarting. Run 'qs' in a terminal to see the error."
+        exit "$code"
+    fi
+    sleep 1
+done
