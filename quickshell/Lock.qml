@@ -57,7 +57,10 @@ Scope {
         locked: root.locked
 
         WlSessionLockSurface {
-            color: "#0c0c0c"
+            id: surface
+            // Fully opaque so nothing can show through before the wallpaper loads; still follows
+            // the current theme/accent instead of a hardcoded colour.
+            color: Qt.rgba(Theme.cardBg.r, Theme.cardBg.g, Theme.cardBg.b, 1)
 
             Image {
                 anchors.fill: parent
@@ -99,9 +102,9 @@ Scope {
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 320
+                    width: Math.min(320, surface.width - 2 * Theme.xl)
                     height: 46
-                    radius: 23
+                    radius: height / 2
                     color: Qt.rgba(1, 1, 1, 0.1)
                     border.width: 2
                     border.color: root.failed ? Theme.critical : (input.activeFocus ? Theme.accent : "transparent")
@@ -152,7 +155,7 @@ Scope {
 
                 MediaCard {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 360
+                    width: Math.min(360, surface.width - 2 * Theme.xl)
                     visible: Conf.ui.lockMedia !== false && player !== null
                 }
             }
