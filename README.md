@@ -52,6 +52,7 @@ repositories except where noted.
 | Power / hardware | `upower power-profiles-daemon brightnessctl udisks2` |
 | Utilities | `jq curl imagemagick unzip fontconfig git python3 glib2` (`gdbus`) `xdg-utils libnotify` |
 | Clipboard / screenshots | `wl-clipboard cliphist grim flameshot wofi` |
+| Screen sharing | `xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk pipewire wireplumber` |
 | Printing | `cups system-config-printer` |
 | Night light | `hyprsunset` |
 | Remote desktop | `wayvnc openssh-server` |
@@ -65,7 +66,8 @@ repositories except where noted.
 sudo pacman -S --needed hyprland hyprlock hypridle networkmanager network-manager-applet \
   pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
   playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
-  wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils libnotify gnome-keyring \
+  wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
+  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk libnotify gnome-keyring \
   polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon hyprsunset
 yay -S quickshell            # AUR
 ```
@@ -75,7 +77,8 @@ yay -S quickshell            # AUR
 sudo dnf install hyprland hyprlock hypridle NetworkManager network-manager-applet pipewire \
   wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl brightnessctl jq \
   ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils wl-clipboard \
-  cups system-config-printer udisks2 xdg-utils libnotify gnome-keyring polkit-gnome seahorse \
+  cups system-config-printer udisks2 xdg-utils xdg-desktop-portal xdg-desktop-portal-hyprland \
+  xdg-desktop-portal-gtk libnotify gnome-keyring polkit-gnome seahorse \
   wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon
 sudo dnf copr enable errornointernet/quickshell && sudo dnf install quickshell
 # cliphist and hyprsunset: install from a COPR or build them if your release lacks them
@@ -87,7 +90,8 @@ sudo apt update
 sudo apt install network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
   pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick unzip fontconfig git \
   curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer \
-  udisks2 xdg-utils libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server \
+  udisks2 xdg-utils xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
+  libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server \
   hyprpolkitagent sound-theme-freedesktop power-profiles-daemon hyprland hyprlock hypridle \
   cliphist hyprsunset qml6-module-qtquick-effects plocate
 ```
@@ -96,6 +100,10 @@ Quickshell is not packaged for apt: build it from source (see below, or `./insta
 
 Brightness control needs your user in the `video` group:
 `sudo usermod -aG video $USER`, then log out and in.
+
+Screen sharing uses XDG Desktop Portal. The installer installs the Hyprland backend and
+selects it for `ScreenCast` and `Screenshot`; browser and meeting apps must be restarted
+after installation so they use the portal.
 
 ## 3. Installation
 
