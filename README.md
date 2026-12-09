@@ -262,7 +262,7 @@ Installed files:
 
 New binds (previously unused): `SUPER+S` quick settings, `SUPER+SHIFT+N` notification centre,
 `SUPER+ALT+N` do-not-disturb, `SUPER+SHIFT+ALT+N` clear notifications, `SUPER+ALT+W` wallpaper picker,
-`SUPER+ALT+V` clipboard history, `SUPER+ALT+M` volume mixer, `SUPER+ALT+K` keep awake,
+`SUPER+SHIFT+V` clipboard history, `SUPER+ALT+M` volume mixer, `SUPER+ALT+K` keep awake,
 `SUPER+ALT+I` night light, `SUPER+ALT+H` keybind cheat sheet, `SUPER+D` dashboard, `SUPER+ALT+P` mini media player, `SUPER+SHIFT+T` focus mode toggle (jump between floating and tiled windows, like i3).
 `SUPER+SHIFT+ESCAPE` (`loginctl lock-session`) still locks: hypridle's `lock_cmd` calls the
 Quickshell lock. Everything else (workspaces, resize submap, scratchpad, media keys, window rules) is unchanged.
@@ -300,7 +300,7 @@ All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` list
 - **Bell**: notification centre (grouped by app, searchable, per-app mute, timestamps); right-click = do-not-disturb.
 - **Moon / cup icons** show when night light / keep awake are on. **Gear**: quick settings
   (Wi-Fi, Bluetooth, DND, power profile, night light, keep awake, animations, blur); right-click = Settings.
-- **Clipboard history** (`SUPER+ALT+V`) uses `cliphist` + `wl-clipboard`; Quickshell starts the watchers itself.
+- **Clipboard history** (`SUPER+SHIFT+V`) uses `cliphist` + `wl-clipboard`; Quickshell starts the watchers itself.
 
 ### Settings window (`SUPER+C`, or right-click the gear in the bar)
 
