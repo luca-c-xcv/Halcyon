@@ -1,0 +1,30 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          bash -n install.sh
+          for f in quickshell/scripts/*.sh; do bash -n "$f"; done
+      - name: ShellCheck (errors only)
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          shellcheck -S error install.sh quickshell/scripts/*.sh
+      - name: Installer dry run
+        run: ./install.sh --dry-run --yes --all --with-hypr
+      - name: QML syntax
+        run: |
+          sudo apt-get install -y qt6-declarative-dev-tools
+          fail=0
+          for f in quickshell/*.qml; do
+            # Quickshell types are unknown to qmllint (warnings); only hard errors fail the job
+            /usr/lib/qt6/bin/qmllint "$f" 2>&1 | grep -E '^Error:' && fail=1
+          done
+          exit $fail
