@@ -15,9 +15,20 @@ Rectangle {
     color: primary ? (area.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent)
          : (area.containsMouse ? Theme.hoverStrong : Theme.hover)
     Behavior on color { ColorAnimation { duration: Theme.fast } }
-    border.color: danger ? Theme.critical : "transparent"
+    border.width: activeFocus ? 2 : (danger ? 1 : 0)
+    border.color: activeFocus ? Theme.accent : (danger ? Theme.critical : "transparent")
     scale: area.pressed ? 0.96 : 1
     Behavior on scale { NumberAnimation { duration: Theme.fast } }
+
+    // Keyboard activation: Tab to focus, Enter/Space to trigger the same action as a click.
+    activeFocusOnTab: enabled
+    Keys.onPressed: e => {
+        if (!root.enabled) return;
+        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+            root.clicked();
+            e.accepted = true;
+        }
+    }
 
     Text {
         id: txt
@@ -33,6 +44,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (root.enabled) root.clicked()
+        onClicked: { root.forceActiveFocus(); if (root.enabled) root.clicked(); }
     }
 }
