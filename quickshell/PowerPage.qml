@@ -74,7 +74,7 @@ Page {
 
     Text {
         width: parent.width
-        text: "Written to ~/.config/hypr/hypridle.conf (hypridle is restarted). 0 disables a step."
+        text: "Written to " + Conf.dir + "/hypridle.conf (hypridle is restarted). 0 disables a step."
         wrapMode: Text.WordWrap
         font.family: Theme.font
         font.pixelSize: Theme.fontSize - 2

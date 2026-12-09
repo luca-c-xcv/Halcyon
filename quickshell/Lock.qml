@@ -11,12 +11,14 @@ Scope {
     property bool locked: false
     property bool failed: false
     property bool checking: false
+    property string authError: ""
     property string pending: ""
     property string wallpaper: ""
 
     function lock() {
         if (locked) return;
         failed = false;
+        authError = "";
         wallCmd.run([Quickshell.shellPath("scripts/wallpaper.sh"), "current"]);
         locked = true;
     }
@@ -26,7 +28,14 @@ Scope {
         pending = password;
         checking = true;
         failed = false;
-        pam.start();
+        authError = "";
+        if (!pam.start()) {
+            pending = "";
+            checking = false;
+            failed = true;
+            authError = "Authentication unavailable";
+            console.error("Could not start PAM authentication.");
+        }
     }
 
     Cmd { id: wallCmd; onFinished: text => root.wallpaper = text.trim() }
@@ -44,7 +53,12 @@ Scope {
             root.pending = "";
             root.checking = false;
             if (result === PamResult.Success) root.locked = false;
-            else root.failed = true;
+            else {
+                root.failed = true;
+                root.authError = result === PamResult.Failed ? "Wrong password" : "Authentication unavailable";
+                if (result !== PamResult.Failed)
+                    console.error("PAM authentication failed: " + PamResult.toString(result));
+            }
         }
     }
 
@@ -136,7 +150,7 @@ Scope {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.failed ? "Wrong password" : " "
+                    text: root.failed ? root.authError : " "
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize
                     color: Theme.critical

@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-// Lists the keybinds of ~/.config/hypr/hyprland.conf and edits them in place (scripts/binds.py).
+// Lists and edits the Hyprland keybinds using scripts/binds.py.
 Page {
     id: page
     property var binds: []
@@ -13,6 +13,7 @@ Page {
     property var edMods: []
     property bool recording: false
     readonly property string script: Quickshell.shellPath("scripts/binds.py")
+    readonly property string configPath: Quickshell.env("QS_HYPR_CONF") || Conf.dir + "/hyprland.conf"
     readonly property var modNames: [["SUPER", "Super"], ["CTRL", "Ctrl"], ["ALT", "Alt"], ["SHIFT", "Shift"]]
 
     function refresh() { listCmd.run([script, "list"]); }
@@ -115,7 +116,7 @@ Page {
     Cmd {
         id: actionCmd
         onFinished: text => {
-            if (text.trim() !== "ok") { page.message = text.trim() || "Could not save (see ~/.config/hypr/hyprland.conf)"; page.refresh(); return; }
+            if (text.trim() !== "ok") { page.message = text.trim() || "Could not save the Hyprland config"; page.refresh(); return; }
             reloadCmd.run(["hyprctl", "reload"]);
             page.editing = -2;
             page.message = "";
@@ -130,7 +131,7 @@ Page {
     Heading { text: "Shortcuts" }
     Text {
         width: parent.width
-        text: "Keybinds from ~/.config/hypr/hyprland.conf. Changes are written to that file (the previous one is kept as hyprland.conf.binds.bak) and Hyprland reloads automatically."
+        text: "Keybinds from " + page.configPath + ". Changes are written to that file (a .binds.bak backup is kept) and Hyprland reloads automatically."
         wrapMode: Text.Wrap
         font.family: Theme.font
         font.pixelSize: Theme.fontSize - 2

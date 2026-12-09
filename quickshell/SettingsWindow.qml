@@ -207,7 +207,7 @@ FloatingWindow {
 
         StackLayout {
             id: stack
-            anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 24 }
+            anchors { left: sidebar.right; right: parent.right; top: settingsError.visible ? settingsError.bottom : parent.top; bottom: parent.bottom; margins: 24 }
             currentIndex: win.page
 
             MousePage {}
@@ -230,6 +230,17 @@ FloatingWindow {
             KeyringPage {}
             BackupPage {}
             DeveloperPage {}
+        }
+
+        Text {
+            id: settingsError
+            anchors { left: sidebar.right; right: parent.right; top: parent.top; margins: 12 }
+            visible: Conf.storageError !== ""
+            text: Conf.storageError
+            wrapMode: Text.Wrap
+            color: Theme.critical
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize
         }
     }
 }

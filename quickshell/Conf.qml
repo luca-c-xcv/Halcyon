@@ -4,15 +4,17 @@ import Quickshell
 import Quickshell.Io
 
 // Persistent settings written by the Settings window.
-//   ~/.config/hypr/qs-settings.json  state (source of truth for the UI)
-//   ~/.config/hypr/qs-settings.conf  generated, sourced at the end of hyprland.conf
-//   ~/.config/hypr/hypridle.conf     generated from the Power page
-//   ~/.config/hypr/qs-windowrules.conf  generated from Settings > Window rules, sourced by hyprland.conf
-//   ~/.config/hypr/qs-history.json   notification history
+// Files below live in $XDG_CONFIG_HOME/hypr (or ~/.config/hypr by default):
+//   qs-settings.json  state (source of truth for the UI)
+//   qs-settings.conf  generated, sourced at the end of hyprland.conf
+//   hypridle.conf  generated from the Power page
+//   qs-windowrules.conf  generated from Settings > Window rules
+//   qs-history.json  notification history
 Singleton {
     id: root
 
-    readonly property string dir: Quickshell.env("HOME") + "/.config/hypr"
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr"
+    property string storageError: ""
     readonly property color accent: data.accent
     readonly property var idle: data.idle
     readonly property var ui: data.ui
@@ -379,9 +381,10 @@ Singleton {
     function buildIdle() {
         const m = data.idle;
         let out = "general {\n"
-            + "    lock_cmd = qs ipc call lock lock\n"
+            + "    lock_cmd = qs ipc call lock lock || hyprlock\n"
             + "    before_sleep_cmd = loginctl lock-session\n"
-            + "    after_sleep_cmd = hyprctl dispatch dpms on\n}\n";
+            + "    after_sleep_cmd = hyprctl dispatch dpms on\n"
+            + "    inhibit_sleep = 3\n}\n";
         if (m.lock > 0) out += "\nlistener {\n    timeout = " + Math.round(m.lock * 60)
             + "\n    on-timeout = loginctl lock-session\n}\n";
         if (m.dpms > 0) out += "\nlistener {\n    timeout = " + Math.round(m.dpms * 60)
@@ -391,12 +394,16 @@ Singleton {
         return out;
     }
 
-    function save() { saveTimer.restart(); }
+    function save() {
+        if (storageError !== "") return;
+        saveTimer.restart();
+    }
 
     Timer {
         id: saveTimer
         interval: 300
         onTriggered: {
+            if (root.storageError !== "") return;
             jsonFile.setText(JSON.stringify(root.data, null, 2));
             confFile.setText(root.buildConf());
             rulesFile.setText(root.buildRules());
@@ -408,6 +415,7 @@ Singleton {
         id: idleTimer
         interval: 1500
         onTriggered: {
+            if (root.storageError !== "") return;
             idleFile.setText(root.buildIdle());
             Quickshell.execDetached(["sh", "-c", "pkill -x hypridle; sleep 0.3; exec hypridle"]);
         }
@@ -433,10 +441,20 @@ Singleton {
         onLoaded: {
             if (!root.reloading) return;
             root.reloading = false;
-            root.apply(text());
-            root.save();
-            idleTimer.restart();
-            Quickshell.execDetached(["sh", "-c", "sleep 1; hyprctl reload"]);
+            if (root.apply(text())) {
+                root.save();
+                idleTimer.restart();
+                Quickshell.execDetached(["sh", "-c", "sleep 1; hyprctl reload"]);
+            }
+        }
+        onLoadFailed: error => {
+            root.reloading = false;
+            if (error !== FileViewError.FileNotFound)
+                root.storageError = "Cannot read settings: " + FileViewError.toString(error);
+        }
+        onSaveFailed: error => {
+            root.storageError = "Cannot save settings: " + FileViewError.toString(error);
+            console.error(root.storageError);
         }
     }
 
@@ -464,9 +482,11 @@ Singleton {
     function apply(raw) {
         try {
             const loaded = JSON.parse(raw);
+            if (loaded === null || typeof loaded !== "object" || Array.isArray(loaded))
+                throw new Error("Expected a JSON object");
             const d = defaults();
             const hasStoredOpacity = loaded.activeOpacity !== undefined || loaded.inactiveOpacity !== undefined;
-            root.data = {
+            const next = {
                 monitors: loaded.monitors || d.monitors,
                 input: loaded.input || d.input,
                 devices: loaded.devices || d.devices,
@@ -488,14 +508,22 @@ Singleton {
                 rules: loaded.rules || d.rules,
                 power: Object.assign(d.power, loaded.power || {})
             };
-            root.data.bar.order = cleanOrder(root.data.bar.order);
-            root.data.bar.order2 = cleanOrder(root.data.bar.order2);
-            root.data.quick.order = cleanQuick(root.data.quick.order);
+            next.bar.order = cleanOrder(next.bar.order);
+            next.bar.order2 = cleanOrder(next.bar.order2);
+            next.quick.order = cleanQuick(next.quick.order);
+            root.data = next;
+            root.storageError = "";
             if (hasStoredOpacity) root.save();
+            return true;
         } catch (e) {
-            // first run: keep defaults
+            root.storageError = "Cannot parse " + jsonFile.path + "; settings will not be saved: " + e;
+            console.error(root.storageError);
+            return false;
         }
     }
 
-    Component.onCompleted: apply(jsonFile.text())
+    Component.onCompleted: {
+        const raw = jsonFile.text();
+        if (jsonFile.loaded) apply(raw);
+    }
 }

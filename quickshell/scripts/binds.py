@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read and edit the keybinds of ~/.config/hypr/hyprland.conf (Settings > Shortcuts).
+"""Read and edit the Hyprland configuration keybinds (Settings > Shortcuts).
 
   binds.py list
       JSON array of {line, raw, flavor, mods, key, dispatcher, arg, comment, submap}
@@ -17,8 +17,10 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 
-CONF = os.environ.get("QS_HYPR_CONF") or os.path.expanduser("~/.config/hypr/hyprland.conf")
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+CONF = os.environ.get("QS_HYPR_CONF") or os.path.join(CONFIG_HOME, "hypr", "hyprland.conf")
 BIND = re.compile(r"^(\s*)(bind[a-z]*)(\s*=\s*)(.*)$")
 MOD_ORDER = ["SUPER", "CTRL", "ALT", "SHIFT"]
 
@@ -29,11 +31,17 @@ def read():
 
 
 def write(lines):
-    shutil.copy2(CONF, CONF + ".binds.bak")
-    tmp = CONF + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
-    os.replace(tmp, CONF)
+    target = os.path.realpath(CONF)
+    shutil.copy2(target, target + ".binds.bak")
+    fd, tmp = tempfile.mkstemp(prefix=".hyprland-binds-", dir=os.path.dirname(target))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        shutil.copymode(target, tmp)
+        os.replace(tmp, target)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def variables(lines):
