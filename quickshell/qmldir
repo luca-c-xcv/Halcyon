@@ -1,0 +1,76 @@
+singleton Theme 1.0 Theme.qml
+singleton Conf 1.0 Conf.qml
+singleton Brightness 1.0 Brightness.qml
+Pill 1.0 Pill.qml
+Bar 1.0 Bar.qml
+Workspaces 1.0 Workspaces.qml
+ActiveWindow 1.0 ActiveWindow.qml
+Network 1.0 Network.qml
+Volume 1.0 Volume.qml
+Battery 1.0 Battery.qml
+Tray 1.0 Tray.qml
+Clock 1.0 Clock.qml
+PowerMenu 1.0 PowerMenu.qml
+NotificationHub 1.0 NotificationHub.qml
+NotificationPopups 1.0 NotificationPopups.qml
+NotificationCenter 1.0 NotificationCenter.qml
+NotificationCard 1.0 NotificationCard.qml
+Cmd 1.0 Cmd.qml
+Toggle 1.0 Toggle.qml
+Slider 1.0 Slider.qml
+Btn 1.0 Btn.qml
+Dropdown 1.0 Dropdown.qml
+Field 1.0 Field.qml
+Tile 1.0 Tile.qml
+Heading 1.0 Heading.qml
+SettingRow 1.0 SettingRow.qml
+Page 1.0 Page.qml
+MousePage 1.0 MousePage.qml
+DisplayPage 1.0 DisplayPage.qml
+KeyboardPage 1.0 KeyboardPage.qml
+SoundPage 1.0 SoundPage.qml
+NetworkPage 1.0 NetworkPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+PowerPage 1.0 PowerPage.qml
+WallpaperPage 1.0 WallpaperPage.qml
+WallpaperGrid 1.0 WallpaperGrid.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
+SettingsWindow 1.0 SettingsWindow.qml
+QuickSettings 1.0 QuickSettings.qml
+Osd 1.0 Osd.qml
+Launcher 1.0 Launcher.qml
+Lock 1.0 Lock.qml
+singleton Ui 1.0 Ui.qml
+singleton Stats 1.0 Stats.qml
+singleton Weather 1.0 Weather.qml
+singleton Devices 1.0 Devices.qml
+Media 1.0 Media.qml
+StatsView 1.0 StatsView.qml
+CalendarPopup 1.0 CalendarPopup.qml
+Mixer 1.0 Mixer.qml
+UsbPopup 1.0 UsbPopup.qml
+AppMenu 1.0 AppMenu.qml
+KeybindSheet 1.0 KeybindSheet.qml
+DefaultAppsPage 1.0 DefaultAppsPage.qml
+singleton Privacy 1.0 Privacy.qml
+WifiPopup 1.0 WifiPopup.qml
+BluetoothPopup 1.0 BluetoothPopup.qml
+BatteryPopup 1.0 BatteryPopup.qml
+singleton Slideshow 1.0 Slideshow.qml
+NotificationsPage 1.0 NotificationsPage.qml
+BarPage 1.0 BarPage.qml
+AppearancePage 1.0 AppearancePage.qml
+Card 1.0 Card.qml
+MediaCard 1.0 MediaCard.qml
+MediaPopup 1.0 MediaPopup.qml
+Dashboard 1.0 Dashboard.qml
+Clipboard 1.0 Clipboard.qml
+WidgetsPage 1.0 WidgetsPage.qml
+PrintersPage 1.0 PrintersPage.qml
+ReorderList 1.0 ReorderList.qml
+WindowTint 1.0 WindowTint.qml
+WindowRulesPage 1.0 WindowRulesPage.qml
+BackupPage 1.0 BackupPage.qml
+DeveloperPage 1.0 DeveloperPage.qml
+Overview 1.0 Overview.qml
+PowerManager 1.0 PowerManager.qml
