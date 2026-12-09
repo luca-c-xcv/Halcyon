@@ -23,7 +23,7 @@ standalone components.
 
 > [!NOTE]
 > Halcyon is a **desktop shell**, not a full desktop environment: it runs on top of the Hyprland
-> compositor and ships no file manager, editor or other core apps. Bring your own.
+> compositor and ships no editor or other core apps. Its default file manager is [Strata](https://stratafiles.io/) (installed by `./install.sh --strata`, included in `--all`); bring your own for the rest.
 
 ## Contents
 
@@ -87,6 +87,7 @@ Without these the shell does not start or core features are missing.
 | Clipboard | `wl-clipboard` `cliphist` |
 | Utilities | `jq` `curl` `imagemagick` `python3` `glib2` (`gdbus`) `xdg-utils` `libnotify` `unzip` `fontconfig` `git` |
 | Font | *SauceCodePro Nerd Font Propo* (the installer downloads it) |
+| File manager | [Strata](https://stratafiles.io/) (`~/.local/bin/strata`, `SUPER+N`; `./install.sh --strata`) |
 
 ### Recommended
 
@@ -177,10 +178,11 @@ git clone https://github.com/luca-c-xcv/Halcyon.git && cd Halcyon
 
 | Option | Effect |
 |---|---|
-| `--all` | deps + font + wallpaper + Hyprland configs + disables conflicting notification daemons |
+| `--all` | deps + font + wallpaper + Strata + Hyprland configs + disables conflicting notification daemons |
 | `--deps` | install dependencies with pacman / dnf / apt (uses `sudo`) |
 | `--build-quickshell` | build and install Quickshell from source (use when no package exists) |
 | `--font` | install SauceCodePro Nerd Font into `~/.local/share/fonts` |
+| `--strata` | install the [Strata](https://stratafiles.io/) file manager and make it the default folder handler (`SUPER+N`); downloads upstream's installer, which asks before using `sudo` |
 | `--wallpaper` | generate a default wallpaper if missing |
 | `--with-hypr` | install `hypr/hyprland.conf` and `hypridle.conf` (the old `hyprland.conf` is backed up) |
 | `--disable-services` | disable swaync/dunst/mako user services (they conflict with Quickshell) |
@@ -346,7 +348,7 @@ Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshe
 
 ### Known limits
 
-- The file manager (`SUPER+N`) is `~/.local/bin/strata`.
+- The file manager (`SUPER+N`) is [Strata](https://stratafiles.io/) at `~/.local/bin/strata`; `./install.sh --strata` installs it and makes it the default for folders (`inode/directory`).
 - Auto-hide only reveals the bar from the top edge; popups opened from it stay until you click away.
 - Brightness (slider, keys, scroll) needs `brightnessctl` and your user in the `video` group (`sudo usermod -aG video $USER`, then log out and in); without it changes fail with "Permission denied".
 - Flameshot on Wayland needs `useGrimAdapter=true` in `~/.config/flameshot/flameshot.ini` (and `grim`) to capture without warnings.

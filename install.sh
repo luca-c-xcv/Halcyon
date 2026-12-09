@@ -8,6 +8,7 @@
 #   --deps               install dependencies with the system package manager (sudo)
 #   --build-quickshell   build + install Quickshell from source (use when no package exists)
 #   --font               install the SauceCodePro Nerd Font into ~/.local/share/fonts
+#   --strata             install the Strata file manager (SUPER+N) and make it the default for folders
 #   --wallpaper          generate ~/.config/hypr/wallpapers/dark_minimal.png if missing
 #   --with-hypr          install hypr/hyprland.conf (backs up the old one) + hypridle.conf
 #                        (the lock screen is Quickshell's own Lock.qml, not hyprlock; hyprlock
@@ -20,17 +21,18 @@
 # Existing files that get replaced are moved to *.bak.<timestamp>.
 set -euo pipefail
 
-do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0
+do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0 do_strata=0
 dry=0 assume_yes=0
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --all) do_deps=1 do_font=1 do_wall=1 do_hypr=1 do_disable=1 ;;
+        --all) do_deps=1 do_font=1 do_wall=1 do_hypr=1 do_disable=1 do_strata=1 ;;
         --deps) do_deps=1 ;;
         --build-quickshell) do_build=1 ;;
         --font) do_font=1 ;;
+        --strata) do_strata=1 ;;
         --wallpaper) do_wall=1 ;;
         --with-hypr) do_hypr=1 ;;
         --disable-services) do_disable=1 ;;
@@ -211,6 +213,24 @@ install_font() {
     run rm -rf "$tmp"
 }
 
+# ---------------------------------------------------------------- file manager
+install_strata() {
+    if [ -x "$HOME/.local/bin/strata" ]; then
+        say "Strata already installed"
+    else
+        say "Installing Strata file manager (upstream installer, https://github.com/lgse/strata)"
+        local tmp
+        tmp="$(mktemp -d)"
+        run curl -fsSL -o "$tmp/strata-install.sh" https://raw.githubusercontent.com/lgse/strata/main/install.sh
+        # folders + menu entry + "Open file location"; leave the portal file chooser and udiskie alone
+        run bash "$tmp/strata-install.sh" --with-desktop-entry --with-folder-association --with-file-manager \
+            --without-file-chooser --without-omarchy-keybinds --without-udiskie-unlock \
+            || warn "Strata install failed: see https://stratafiles.io (SUPER+N will not work until it is installed)"
+        run rm -rf "$tmp"
+    fi
+    have xdg-mime && run xdg-mime default io.github.lgse.Strata.desktop inode/directory || true
+}
+
 # ---------------------------------------------------------------- wallpaper
 make_wallpaper() {
     local wall="$cfg/hypr/wallpapers/dark_minimal.png"
@@ -273,6 +293,7 @@ install_hypr() {
 [ "$do_build" = 1 ]   && build_quickshell
 [ "$do_font" = 1 ]    && install_font
 [ "$do_wall" = 1 ]    && make_wallpaper
+[ "$do_strata" = 1 ]  && install_strata
 [ "$do_disable" = 1 ] && disable_services
 install_config
 install_portal_config
