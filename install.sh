@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Halcyon installer. Run on the TARGET (Hyprland) machine, from inside this directory.
 #
-#   ./install.sh --all            everything below (recommended on a fresh setup)
+#   ./install.sh --all            everything below (recommended on a fresh setup): deps, Quickshell
+#                                 (built from source if no package exists), font, wallpaper, Strata,
+#                                 Hyprland config, and disabling conflicting notification daemons
 #   ./install.sh                  only copy the Quickshell config
 #
 # Options:
 #   --deps               install dependencies with the system package manager (sudo)
-#   --build-quickshell   build + install Quickshell from source (use when no package exists)
+#   --build-quickshell   build + install Quickshell from source if `qs` is still missing (part of --all)
 #   --font               install the SauceCodePro Nerd Font into ~/.local/share/fonts
 #   --strata             install the Strata file manager (SUPER+N) and make it the default for folders
 #   --wallpaper          generate ~/.config/hypr/wallpapers/dark_minimal.png if missing
@@ -28,7 +30,7 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --all) do_deps=1 do_font=1 do_wall=1 do_hypr=1 do_disable=1 do_strata=1 ;;
+        --all) do_deps=1 do_build=1 do_font=1 do_wall=1 do_hypr=1 do_disable=1 do_strata=1 ;;
         --deps) do_deps=1 ;;
         --build-quickshell) do_build=1 ;;
         --font) do_font=1 ;;

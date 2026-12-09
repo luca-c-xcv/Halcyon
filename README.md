@@ -65,7 +65,7 @@ git clone https://github.com/luca-c-xcv/Halcyon.git && cd Halcyon
 ```
 
 Then log out and pick **Hyprland** in your display manager (or run `qs` in a running session).
-On Ubuntu/Debian, Quickshell is not packaged: add `--build-quickshell` (see [Installation](#installation)).
+`--all` installs everything required, including Quickshell (built from source on Ubuntu/Debian, where it is not packaged).
 
 ## Dependencies
 
@@ -178,9 +178,9 @@ git clone https://github.com/luca-c-xcv/Halcyon.git && cd Halcyon
 
 | Option | Effect |
 |---|---|
-| `--all` | deps + font + wallpaper + Strata + Hyprland configs + disables conflicting notification daemons |
+| `--all` | deps + Quickshell (built from source if no package exists) + font + wallpaper + Strata + Hyprland configs + disables conflicting notification daemons |
 | `--deps` | install dependencies with pacman / dnf / apt (uses `sudo`) |
-| `--build-quickshell` | build and install Quickshell from source (use when no package exists) |
+| `--build-quickshell` | build and install Quickshell from source if `qs` is missing (already part of `--all`) |
 | `--font` | install SauceCodePro Nerd Font into `~/.local/share/fonts` |
 | `--strata` | install the [Strata](https://stratafiles.io/) file manager and make it the default folder handler (`SUPER+N`); downloads upstream's installer, which asks before using `sudo` |
 | `--wallpaper` | generate a default wallpaper if missing |
