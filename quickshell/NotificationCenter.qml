@@ -103,20 +103,10 @@ PanelWindow {
                         font.pixelSize: Theme.fontSize
                         color: Theme.muted
                     }
-                    Rectangle {
-                        width: 36; height: 20; radius: Theme.radius
-                        color: center.hub.dnd ? Theme.accent : Theme.hover
+                    Toggle {
                         anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            width: 16; height: 16; radius: 8; y: 2
-                            x: center.hub.dnd ? 18 : 2
-                            color: Theme.text
-                            Behavior on x { NumberAnimation { duration: 100 } }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: center.hub.dnd = !center.hub.dnd
-                        }
+                        checked: center.hub.dnd
+                        onToggled: v => center.hub.dnd = v
                     }
                 }
 
