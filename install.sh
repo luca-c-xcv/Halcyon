@@ -102,6 +102,15 @@ install_deps() {
     say "Installing dependencies with $pm"
     confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return; }
 
+    # The compositor is mandatory: abort here rather than finish with a desktop that cannot start.
+    [ "$pm" = apt ] && run sudo apt-get update
+    if ! have Hyprland; then
+        install_pkgs hyprland || {
+            warn "Hyprland could not be installed from your repositories (apt needs Ubuntu 25.10+/Debian testing); install it manually, then re-run."
+            exit 1
+        }
+    fi
+
     case "$pm" in
         pacman)
             install_pkgs_safe hyprland hyprlock hypridle networkmanager network-manager-applet \
@@ -135,13 +144,12 @@ install_deps() {
             fi
             ;;
         apt)
-            run sudo apt-get update
             install_pkgs_safe network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
                 unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
                 xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
                 libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon
-            for p in hyprland hyprlock hypridle; do
+            for p in hyprlock hypridle; do
                 have "$p" || install_pkgs "$p" \
                     || warn "$p is not in your apt repositories; install it manually."
             done
