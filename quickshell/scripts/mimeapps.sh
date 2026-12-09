@@ -22,6 +22,7 @@ case "${1:-}" in
         xdg-mime query default "$2" 2>/dev/null
         ;;
     set)
+        [ $# -ge 3 ] || { echo "usage: $0 set <id.desktop> <mime>..." >&2; exit 1; }
         app="$2"; shift 2
         for m in "$@"; do xdg-mime default "$app" "$m"; done
         case " $* " in *" x-scheme-handler/http "*) xdg-settings set default-web-browser "$app" 2>/dev/null ;; esac
