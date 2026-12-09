@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.SystemTray
 
 Page {
     id: page
@@ -129,7 +128,7 @@ Page {
 
     Text {
         width: parent.width
-        text: "Drag \uf0c9 to reorder the right side of the bar, use the eye to hide an item and \uf078 to move it into the \"More\" dropdown panel (low-priority items; the button appears only when the panel has something to show). Dividers only show between visible items."
+        text: "Drag \uf0c9 to reorder the right side of the bar, use the eye to hide an item. Dividers only show between visible items."
         wrapMode: Text.Wrap
         font.family: Theme.font
         font.pixelSize: Theme.fontSize - 2
@@ -140,42 +139,15 @@ Page {
         width: parent.width
         order: page.editSecondary ? Conf.bar.order2 : Conf.bar.order
         hidden: page.editSecondary ? Conf.bar.hidden2 : Conf.bar.hidden
-        overflow: (page.editSecondary ? Conf.bar.overflow2 : Conf.bar.overflow) || []
         names: ({
             stats: "System stats", weather: "Weather", usb: "USB devices", caffeine: "Keep-awake indicator",
             night: "Night-light indicator", camera: "Camera in use", mic: "Microphone in use", network: "Network",
             bluetooth: "Bluetooth", brightness: "Brightness", volume: "Volume", battery: "Battery",
-            tray: "System tray", more: "More (dropdown panel)", clock: "Clock", bell: "Notifications", gear: "Quick settings", power: "Power"
+            tray: "System tray", clock: "Clock", bell: "Notifications", gear: "Quick settings", power: "Power"
         })
         onMoved: (f, t) => Conf.moveBarItem(f, t, page.editSecondary)
         onToggled: id => Conf.toggleBarItem(id, page.editSecondary)
-        onOverflowToggled: id => Conf.toggleOverflowItem(id, page.editSecondary)
         onRemoved: i => Conf.removeBarItem(i, page.editSecondary)
-    }
-
-    SettingRow {
-        label: "Tray apps"
-        hint: "Running tray apps. Turn one off to hide its icon (the app keeps running)"
-        Column {
-            spacing: 6
-            Repeater {
-                model: SystemTray.items
-                Row {
-                    required property var modelData
-                    spacing: 10
-                    Toggle {
-                        checked: (Conf.bar.trayHidden || []).indexOf(modelData.id) < 0
-                        onToggled: v => Conf.toggleTrayHidden(modelData.id)
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.title || modelData.id
-                        color: Theme.text
-                        font.family: Theme.font
-                    }
-                }
-            }
-        }
     }
 
     SettingRow {

@@ -30,9 +30,6 @@ FloatingWindow {
         { icon: "\uf031", label: "Appearance" },
         { icon: "\uf013", label: "Default apps" },
         { icon: "\uf2d2", label: "Window rules" },
-        { icon: "\uf120", label: "Shortcuts" },
-        { icon: "\uf017", label: "Date & time" },
-        { icon: "\uf084", label: "Keyring" },
         { icon: "\uf0c7", label: "Backup" },
         { icon: "\uf121", label: "Developer", dev: true }
     ]
@@ -225,9 +222,6 @@ FloatingWindow {
             AppearancePage {}
             DefaultAppsPage {}
             WindowRulesPage {}
-            ShortcutsPage {}
-            DateTimePage {}
-            KeyringPage {}
             BackupPage {}
             DeveloperPage {}
         }

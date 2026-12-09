@@ -71,9 +71,6 @@ ReorderList 1.0 ReorderList.qml
 WindowTint 1.0 WindowTint.qml
 WindowRulesPage 1.0 WindowRulesPage.qml
 BackupPage 1.0 BackupPage.qml
-ShortcutsPage 1.0 ShortcutsPage.qml
-DateTimePage 1.0 DateTimePage.qml
-KeyringPage 1.0 KeyringPage.qml
 DeveloperPage 1.0 DeveloperPage.qml
 Overview 1.0 Overview.qml
 PowerManager 1.0 PowerManager.qml

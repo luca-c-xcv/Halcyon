@@ -24,6 +24,6 @@ Row {
         text: "\uf2c9 " + Stats.temp + "°"
         raw: Stats.temp; warn: 70; crit: 85
     }
-    // One compact text: "↓26B ↑10B" (no reserved width, so no empty gap)
-    Metric { visible: root.detail; text: "\uf063" + Stats.speed(Stats.down) + " \uf062" + Stats.speed(Stats.up) }
+    Metric { visible: root.detail; text: "\uf063 " + Stats.speed(Stats.down); width: Math.max(implicitWidth, 62) }
+    Metric { visible: root.detail; text: "\uf062 " + Stats.speed(Stats.up); width: Math.max(implicitWidth, 62) }
 }

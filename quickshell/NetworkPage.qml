@@ -1,19 +1,13 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 Page {
     id: page
 
     property bool wifiOn: true
     property var nets: []
-    property var profiles: []
-    property bool profilesLoaded: false
     property string selected: ""
     property string status: ""
-    property string lastSsid: ""
-    property string pendingPassword: ""
-    property bool sendPassword: false
 
     // nmcli -t escapes ':' as '\:' inside fields
     function splitTerse(line) {
@@ -32,11 +26,6 @@ Page {
     function refresh() {
         radio.run(["nmcli", "radio", "wifi"]);
         scan.run(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]);
-        if (!profilesReader.running) profilesReader.running = true;
-    }
-
-    function profileFor(ssid) {
-        return profiles.find(p => p.ssid === ssid) || null;
     }
 
     function parseNets(text) {
@@ -55,27 +44,10 @@ Page {
     }
 
     function connect(ssid, password) {
-        if (!profilesLoaded) {
-            status = "Loading saved Wi-Fi connections…";
-            return;
-        }
         status = "Connecting to " + ssid + "…";
-        lastSsid = ssid;
-        const profile = profileFor(ssid);
-        const hasPassword = password !== undefined;
-        if (hasPassword) {
-            connector.command = profile
-                ? ["nmcli", "--ask", "connection", "up", "uuid", profile.uuid]
-                : ["nmcli", "--ask", "device", "wifi", "connect", ssid];
-            pendingPassword = password;
-        } else {
-            connector.command = profile
-                ? ["nmcli", "connection", "up", "uuid", profile.uuid]
-                : ["nmcli", "device", "wifi", "connect", ssid];
-        }
-        sendPassword = hasPassword;
-        connector.stdinEnabled = hasPassword;
-        connector.running = true;
+        const cmd = ["nmcli", "dev", "wifi", "connect", ssid];
+        if (password) cmd.push("password", password);
+        connector.run(cmd);
     }
 
     Component.onCompleted: refresh()
@@ -83,38 +55,11 @@ Page {
 
     Cmd { id: radio; onFinished: text => page.wifiOn = text.trim() === "enabled" }
     Cmd { id: scan; onFinished: text => page.parseNets(text) }
-    Process {
-        id: profilesReader
-        command: ["bash", Quickshell.shellPath("scripts/network-profiles.sh")]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                page.profiles = this.text.split("\n").filter(l => l !== "").map(l => l.split("\t"))
-                .filter(f => (f[1] || "") !== "").map(f => ({ uuid: f[0], ssid: f[1] }));
-            }
-        }
-        stderr: StdioCollector { id: profilesErr }
-        onExited: code => {
-            page.profilesLoaded = true;
-            if (code !== 0)
-                page.status = "Unable to read saved Wi-Fi connections: " + profilesErr.text.trim().split("\n")[0];
-        }
-    }
-    Process {
+    Cmd {
         id: connector
-        stdout: StdioCollector { id: connectorOut }
-        stderr: StdioCollector { id: connectorErr }
-        onStarted: {
-            if (page.sendPassword) {
-                write(page.pendingPassword + "\n");
-                page.pendingPassword = "";
-                page.sendPassword = false;
-                stdinEnabled = false;
-            }
-        }
-        onExited: code => {
-            const error = connectorErr.text.trim();
-            page.status = code === 0 ? "Connected" : "Failed: " + (error.split("\n")[0] || connectorOut.text.trim());
-            page.selected = code !== 0 && /password|secrets/i.test(error) ? page.lastSsid : "";
+        onFinished: text => {
+            page.status = text.trim();
+            page.selected = "";
             page.refresh();
         }
     }
@@ -178,7 +123,7 @@ Page {
                     onClicked: {
                         if (modelData.active) return;
                         page.selected = modelData.ssid;
-                        if (!modelData.secure || page.profileFor(modelData.ssid)) page.connect(modelData.ssid);
+                        if (!modelData.secure) page.connect(modelData.ssid, "");
                     }
                 }
             }
@@ -191,10 +136,10 @@ Page {
                     id: pass
                     width: 260
                     password: true
-                    placeholder: "Network password"
-                    onAccepted: t => { page.connect(modelData.ssid, t); pass.text = ""; }
+                    placeholder: "Password (empty = saved connection)"
+                    onAccepted: t => page.connect(modelData.ssid, t)
                 }
-                Btn { label: "Connect"; primary: true; onClicked: { page.connect(modelData.ssid, pass.text); pass.text = ""; } }
+                Btn { label: "Connect"; primary: true; onClicked: page.connect(modelData.ssid, pass.text) }
             }
         }
     }

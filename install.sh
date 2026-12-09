@@ -93,9 +93,9 @@ install_deps() {
         pacman)
             install_pkgs hyprland hyprlock hypridle networkmanager network-manager-applet \
                 pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
-                playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
+                playerctl brightnessctl jq imagemagick unzip fontconfig git curl \
                 wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon
+                libnotify sound-theme-freedesktop power-profiles-daemon
             have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
             if ! have qs; then
                 if have yay; then run yay -S --needed --noconfirm quickshell
@@ -107,9 +107,9 @@ install_deps() {
         dnf)
             install_pkgs hyprland hyprlock hypridle NetworkManager network-manager-applet \
                 pipewire wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl \
-                brightnessctl jq ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils \
+                brightnessctl jq ImageMagick unzip fontconfig git curl pulseaudio-utils \
                 wl-clipboard cups system-config-printer udisks2 xdg-utils \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon
+                libnotify sound-theme-freedesktop power-profiles-daemon
             for p in cliphist hyprsunset; do
                 have "$p" || install_pkgs "$p" || warn "$p could not be installed (install it manually)."
             done
@@ -123,8 +123,8 @@ install_deps() {
             run sudo apt-get update
             install_pkgs network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
-                unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
-                libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon
+                unzip fontconfig git curl pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                libnotify-bin sound-theme-freedesktop power-profiles-daemon
             for p in hyprland hyprlock hypridle; do
                 have "$p" || install_pkgs "$p" \
                     || warn "$p is not in your apt repositories; install it manually."
@@ -138,12 +138,6 @@ install_deps() {
             have qs || warn "quickshell is not packaged for apt; rerun with --build-quickshell."
             ;;
     esac
-
-    # Brightness keys / slider use brightnessctl, which needs write access to the backlight (group "video")
-    if ! id -nG "$USER" | tr ' ' '\n' | grep -qx video; then
-        say "Adding $USER to the video group (brightness control); log out and in afterwards"
-        run sudo usermod -aG video "$USER" || warn "Could not add $USER to the video group: brightness changes will fail."
-    fi
 }
 
 # ---------------------------------------------------------------- build Quickshell
