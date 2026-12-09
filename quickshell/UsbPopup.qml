@@ -15,7 +15,7 @@ PanelWindow {
     visible: (open) || shown > 0
     anchors { top: !Theme.atBottom; bottom: Theme.atBottom; right: true }
     margins { top: Theme.popupInset; bottom: Theme.popupInset; right: Theme.edge - Theme.shadowPad }
-    implicitWidth: 380 + 2 * Theme.shadowPad
+    implicitWidth: (popup.screen ? Math.min(380, popup.screen.width - 2 * Theme.edge) : 380) + 2 * Theme.shadowPad
     implicitHeight: (content.implicitHeight + 32) + 2 * Theme.shadowPad
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -50,8 +50,18 @@ PanelWindow {
             }
 
             Text {
+                visible: Devices.status !== ""
+                width: content.width
+                wrapMode: Text.WordWrap
+                text: Devices.status
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize - 1
+                color: Devices.status.startsWith("Failed") ? Theme.critical : Theme.muted
+            }
+
+            Text {
                 visible: Devices.list.length === 0
-                text: "No removable drives"
+                text: "No removable drives. Plug in a USB stick or SD card and it appears here."
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize
                 color: Theme.muted
@@ -89,6 +99,7 @@ PanelWindow {
                                 visible: !card.mounted
                                 height: 26
                                 label: "Mount"
+                                enabled: !Devices.busy
                                 onClicked: Devices.mount(card.modelData)
                             }
                             Btn {
@@ -102,11 +113,13 @@ PanelWindow {
                                 visible: card.mounted
                                 height: 26
                                 label: "Unmount"
+                                enabled: !Devices.busy
                                 onClicked: Devices.unmount(card.modelData)
                             }
                             Btn {
                                 height: 26
                                 label: "\uf052  Eject"
+                                enabled: !Devices.busy
                                 onClicked: Devices.eject(card.modelData)
                             }
                         }

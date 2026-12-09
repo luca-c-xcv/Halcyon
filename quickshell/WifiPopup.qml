@@ -163,7 +163,7 @@ PanelWindow {
     visible: (open) || shown > 0
     anchors { top: !Theme.atBottom; bottom: Theme.atBottom; right: true }
     margins { top: Theme.popupInset; bottom: Theme.popupInset; right: Theme.edge - Theme.shadowPad }
-    implicitWidth: 380 + 2 * Theme.shadowPad
+    implicitWidth: (popup.screen ? Math.min(380, popup.screen.width - 2 * Theme.edge) : 380) + 2 * Theme.shadowPad
     implicitHeight: (Math.min(560, content.implicitHeight + 32)) + 2 * Theme.shadowPad
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

@@ -8,6 +8,8 @@ Singleton {
     id: root
 
     property var list: []
+    property string status: ""     // result of the last mount/unmount/eject, shown in the USB popup
+    readonly property bool busy: actionProc.running
 
     function refresh() { if (!proc.running) proc.running = true; }
 
@@ -29,21 +31,36 @@ Singleton {
         }
     }
 
-    function run(args) {
-        Quickshell.execDetached(args);
-        settle.restart();
+    function run(args, what) {
+        if (actionProc.running) return;
+        status = what + "…";
+        actionProc.command = args;
+        actionProc.running = true;
     }
 
-    function mount(d) { run(["udisksctl", "mount", "-b", d.path]); }
-    function unmount(d) { run(["udisksctl", "unmount", "-b", d.path]); }
+    function mount(d) { run(["udisksctl", "mount", "-b", d.path], "Mounting"); }
+    function unmount(d) { run(["udisksctl", "unmount", "-b", d.path], "Unmounting"); }
     function open(d) { Quickshell.execDetached(["xdg-open", d.mount]); }
 
     // Unmount every partition of the disk, then power it off.
     function eject(d) {
         const parts = root.list.filter(x => x.disk === d.disk && x.mount !== "").map(x => x.path);
         const un = parts.map(p => "udisksctl unmount -b " + p).join("; ");
-        run(["sh", "-c", (un !== "" ? un + "; " : "") + "udisksctl power-off -b " + d.disk]);
+        run(["sh", "-c", (un !== "" ? un + " && " : "") + "udisksctl power-off -b " + d.disk], "Ejecting");
     }
+
+    Process {
+        id: actionProc
+        stderr: StdioCollector { id: actionErr }
+        onExited: code => {
+            const msg = actionErr.text.trim().split("\n")[0];
+            root.status = code === 0 ? "Done" : "Failed" + (msg !== "" ? ": " + msg : "");
+            root.refresh();
+            clearStatus.restart();
+        }
+    }
+
+    Timer { id: clearStatus; interval: 5000; onTriggered: root.status = "" }
 
     Process {
         id: proc
@@ -67,12 +84,6 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        id: settle
-        interval: 1500
         onTriggered: root.refresh()
     }
 }
