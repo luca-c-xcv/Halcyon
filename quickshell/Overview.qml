@@ -9,7 +9,8 @@ PanelWindow {
     id: ov
     property bool open: false
 
-    screen: Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name)
+        ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

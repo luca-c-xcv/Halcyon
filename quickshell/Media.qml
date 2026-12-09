@@ -38,13 +38,13 @@ Row {
         fillMode: Image.PreserveAspectCrop
     }
 
-    Ctl { text: "\uf048"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.4; onClicked: root.player.previous() }
+    Ctl { text: "\uf048"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.4; onClicked: if (root.player) root.player.previous() }
     Ctl {
         text: root.player && root.player.isPlaying ? "\uf04c" : "\uf04b"
         color: Theme.accent
-        onClicked: root.player.togglePlaying()
+        onClicked: if (root.player) root.player.togglePlaying()
     }
-    Ctl { text: "\uf051"; opacity: root.player && root.player.canGoNext ? 1 : 0.4; onClicked: root.player.next() }
+    Ctl { text: "\uf051"; opacity: root.player && root.player.canGoNext ? 1 : 0.4; onClicked: if (root.player) root.player.next() }
 
     Text {
         anchors.verticalCenter: parent.verticalCenter
