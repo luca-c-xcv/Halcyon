@@ -70,7 +70,8 @@ Then log out and pick **Hyprland** in your display manager (or run `qs` in a run
 ## Dependencies
 
 Dependencies are grouped by how much breaks without them. Package names are upstream names; the
-installer maps them per distro and **warns instead of aborting** if one is unavailable.
+installer maps them per distro. If a bulk package install fails, it retries packages individually
+and stops with an error if any still fail. Some separately installed optional tools only warn.
 
 ### Required
 
@@ -164,7 +165,8 @@ Quickshell is not packaged for apt: build it from source (see [Installation](#in
 **Brightness control** needs your user in the `video` group: `sudo usermod -aG video $USER`, then log out and in.
 
 **Screen sharing** uses XDG Desktop Portal. The installer installs the Hyprland backend and
-selects it for `ScreenCast` and `Screenshot`; restart browser and meeting apps after installation so they use the portal.
+creates a portal configuration if none exists; it leaves existing configurations unchanged.
+Restart browser and meeting apps after installation so they use the portal.
 
 ## Installation
 
@@ -412,7 +414,7 @@ Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshe
 |---|---|
 | Bar/panels do not appear | Run `qs` in a terminal: QML errors are printed there. Missing tools: Settings → Developer (self-check) |
 | `qs` keeps crashing | `qs-supervise.sh` stops after 5 crashes in 60 s and sends a notification; run `qs` manually to see the error |
-| Screen sharing shows nothing in a browser/meeting app | Install the three `xdg-desktop-portal*` packages, then restart the app (and re-login if the portal was just installed) |
+| Screen sharing shows nothing in a browser/meeting app | Check `systemctl --user status xdg-desktop-portal-hyprland.service` and install the portal packages. If the backend is failed, `~/.config/quickshell/scripts/portal-start.sh` imports the session environment and retries it. Restart the app afterwards. |
 | Brightness changes fail with "Permission denied" | Add your user to the `video` group and log out and in |
 | No Wi-Fi password prompts | `nm-applet`, a polkit agent and `gnome-keyring-daemon` must be running (started by `hyprland.conf`) |
 | Installer warns about a package | Your release lacks that package name: install it manually or use `--build-quickshell` for Quickshell |

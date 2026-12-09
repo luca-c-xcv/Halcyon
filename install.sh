@@ -55,6 +55,13 @@ say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 run()  { if [ "$dry" = 1 ]; then echo "+ $*"; else "$@"; fi; }
 have() { command -v "$1" >/dev/null 2>&1; }
+temp_dir() {
+    if [ "$dry" = 1 ]; then
+        printf '%s/halcyon-dry-run\n' "${TMPDIR:-/tmp}"
+    else
+        mktemp -d
+    fi
+}
 
 confirm() {
     [ "$assume_yes" = 1 ] || [ "$dry" = 1 ] && return 0
@@ -89,18 +96,24 @@ install_pkgs() {
     esac
 }
 
-# Same as install_pkgs, but a single failed/unavailable package only warns
-# instead of aborting the whole script (set -e); used for bulk package lists.
 install_pkgs_safe() {
-    install_pkgs "$@" \
-        || warn "Some packages failed to install (see $pm output above); install the missing ones manually and re-run."
+    install_pkgs "$@" && return 0
+    warn "Bulk package installation failed; retrying packages individually."
+    local package failed=0
+    for package in "$@"; do
+        if ! install_pkgs "$package"; then
+            warn "Could not install package '$package'."
+            failed=1
+        fi
+    done
+    return "$failed"
 }
 
 # ---------------------------------------------------------------- dependencies
 install_deps() {
-    [ -n "$pm" ] || { warn "No supported package manager (pacman/dnf/apt); install deps manually."; return; }
+    [ -n "$pm" ] || { warn "No supported package manager (pacman/dnf/apt); install deps manually."; return 1; }
     say "Installing dependencies with $pm"
-    confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return; }
+    confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return 1; }
 
     # The compositor is mandatory: abort here rather than finish with a desktop that cannot start.
     [ "$pm" = apt ] && run sudo apt-get update
@@ -113,27 +126,27 @@ install_deps() {
 
     case "$pm" in
         pacman)
-            install_pkgs_safe hyprland hyprlock hypridle networkmanager network-manager-applet \
+            install_pkgs_safe hyprlock hypridle networkmanager network-manager-applet \
                 pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
                 playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
                 wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
                 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon
+                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon || return 1
             have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
             if ! have qs; then
-                if have yay; then run yay -S --needed --noconfirm quickshell
-                elif have paru; then run paru -S --needed --noconfirm quickshell
+                if have yay; then run yay -S --needed --noconfirm quickshell || warn "Could not install quickshell with yay."
+                elif have paru; then run paru -S --needed --noconfirm quickshell || warn "Could not install quickshell with paru."
                 else install_pkgs quickshell || warn "quickshell not in repos; install it from the AUR or use --build-quickshell."
                 fi
             fi
             ;;
         dnf)
-            install_pkgs_safe hyprland hyprlock hypridle NetworkManager network-manager-applet \
+            install_pkgs_safe hyprlock hypridle NetworkManager network-manager-applet \
                 pipewire wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl \
                 brightnessctl jq ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils \
                 wl-clipboard cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
                 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon
+                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon || return 1
             for p in cliphist hyprsunset; do
                 have "$p" || install_pkgs "$p" || warn "$p could not be installed (install it manually)."
             done
@@ -148,18 +161,20 @@ install_deps() {
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
                 unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
                 xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon
-            for p in hyprlock hypridle; do
-                have "$p" || install_pkgs "$p" \
-                    || warn "$p is not in your apt repositories; install it manually."
-            done
+                libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon || return 1
+            have hypridle || install_pkgs hypridle \
+                || { warn "hypridle could not be installed; install it manually and re-run."; return 1; }
+            have hyprlock || install_pkgs hyprlock \
+                || warn "hyprlock is not in your apt repositories; install it manually for the fallback lock."
             for p in cliphist hyprsunset; do
                 have "$p" || install_pkgs "$p" || warn "$p is not in your apt repositories (install it manually)."
             done
             # QtQuick.Effects (blurred lock screen) and plocate (launcher file search, optional)
             install_pkgs qml6-module-qtquick-effects || warn "qml6-module-qtquick-effects missing: the lock screen blur will not load."
             have plocate || install_pkgs plocate || warn "plocate not installed (launcher file search falls back to find)."
-            have qs || warn "quickshell is not packaged for apt; rerun with --build-quickshell."
+            if ! have qs && [ "$do_build" != 1 ]; then
+                warn "quickshell is not packaged for apt; rerun with --build-quickshell."
+            fi
             ;;
     esac
 
@@ -182,22 +197,22 @@ build_quickshell() {
                 qml6-module-qtquick-controls libwayland-dev wayland-protocols libdrm-dev \
                 libgbm-dev libegl-dev libgles-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev \
                 libglib2.0-dev qt6-svg-dev qt6-tools-dev libpipewire-0.3-dev libpam0g-dev libcli11-dev libjemalloc-dev \
-                libxcb1-dev spirv-tools
+                libxcb1-dev spirv-tools || return 1
             ;;
         dnf)
             install_pkgs_safe gcc-c++ cmake ninja-build pkgconf git qt6-qtbase-devel \
                 qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
                 qt6-qtwayland-devel wayland-devel wayland-protocols-devel libdrm-devel \
-                mesa-libgbm-devel pipewire-devel pam-devel cli11-devel jemalloc-devel spirv-tools
+                mesa-libgbm-devel pipewire-devel pam-devel cli11-devel jemalloc-devel spirv-tools || return 1
             ;;
         pacman)
             install_pkgs_safe base-devel cmake ninja git qt6-base qt6-declarative qt6-shadertools \
-                qt6-wayland wayland wayland-protocols libdrm pipewire cli11 jemalloc
+                qt6-wayland wayland wayland-protocols libdrm pipewire cli11 jemalloc || return 1
             ;;
         *) warn "Unknown distro: install the Quickshell build dependencies manually." ;;
     esac
     local tmp
-    tmp="$(mktemp -d)"
+    tmp="$(temp_dir)"
     run git clone --depth 1 https://github.com/quickshell-mirror/quickshell.git "$tmp/quickshell"
     run cmake -GNinja -B "$tmp/quickshell/build" -S "$tmp/quickshell" \
         -DCMAKE_BUILD_TYPE=Release -DCRASH_REPORTER=OFF -DCRASH_HANDLER=OFF
@@ -214,7 +229,7 @@ install_font() {
     fi
     say "Installing SauceCodePro Nerd Font"
     local tmp
-    tmp="$(mktemp -d)"
+    tmp="$(temp_dir)"
     run curl -fL -o "$tmp/font.zip" \
         https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.zip
     run mkdir -p "$HOME/.local/share/fonts/SauceCodePro"
@@ -230,15 +245,37 @@ install_strata() {
     else
         say "Installing Strata file manager (upstream installer, https://github.com/lgse/strata)"
         local tmp
-        tmp="$(mktemp -d)"
+        tmp="$(temp_dir)"
         run curl -fsSL -o "$tmp/strata-install.sh" https://raw.githubusercontent.com/lgse/strata/main/install.sh
         # folders + menu entry + "Open file location"; leave the portal file chooser and udiskie alone
-        run bash "$tmp/strata-install.sh" --with-desktop-entry --with-folder-association --with-file-manager \
+        if ! run bash "$tmp/strata-install.sh" --with-desktop-entry --with-folder-association --with-file-manager \
             --without-file-chooser --without-omarchy-keybinds --without-udiskie-unlock \
-            || warn "Strata install failed: see https://stratafiles.io (SUPER+N will not work until it is installed)"
+            ; then
+            warn "Strata installation failed; the folder default was not changed by Halcyon."
+            run rm -rf "$tmp"
+            return 1
+        fi
         run rm -rf "$tmp"
     fi
-    have xdg-mime && run xdg-mime default io.github.lgse.Strata.desktop inode/directory || true
+    if [ "$dry" != 1 ]; then
+        local dir found=0
+        local data_dirs="${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+        local -a dirs
+        IFS=: read -r -a dirs <<< "$data_dirs"
+        for dir in "${dirs[@]}"; do
+            [ -f "$dir/applications/io.github.lgse.Strata.desktop" ] && found=1 && break
+        done
+        if [ ! -x "$HOME/.local/bin/strata" ] || [ "$found" = 0 ]; then
+            warn "Strata or its desktop entry is missing; the folder default was not changed by Halcyon."
+            return 1
+        fi
+    fi
+    if [ "$dry" != 1 ] && ! have xdg-mime; then
+        warn "xdg-mime is missing; cannot set the Strata folder default."
+        return 1
+    fi
+    run xdg-mime default io.github.lgse.Strata.desktop inode/directory \
+        || { warn "Could not set Strata as the default folder handler."; return 1; }
 }
 
 # ---------------------------------------------------------------- wallpaper
@@ -255,7 +292,7 @@ make_wallpaper() {
 
 # ---------------------------------------------------------------- conflicting services
 disable_services() {
-    have systemctl || return
+    have systemctl || return 0
     for s in swaync dunst mako waybar; do
         if systemctl --user list-unit-files "$s.service" 2>/dev/null | grep -q "^$s.service"; then
             say "Disabling user service $s"
