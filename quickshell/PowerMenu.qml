@@ -24,6 +24,7 @@ PanelWindow {
     readonly property var entries: [
         { icon: "\uf023", label: "Lock", cmd: null },
         { icon: "\uf186", label: "Suspend", cmd: ["systemctl", "suspend"] },
+        { icon: "\uf2dc", label: "Hibernate", cmd: ["systemctl", "hibernate"] },
         { icon: "\uf08b", label: "Log out", cmd: ["hyprctl", "dispatch", "exit"] },
         { icon: "\uf021", label: "Restart", cmd: ["systemctl", "reboot"] },
         { icon: "\uf011", label: "Shut down", cmd: ["systemctl", "poweroff"] }

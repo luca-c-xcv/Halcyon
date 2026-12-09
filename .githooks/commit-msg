@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+message_file=${1:?commit message file is required}
+subject=$(sed -n '1p' "$message_file")
+
+if [ "${#subject}" -gt 50 ]; then
+    echo "Commit subject exceeds 50 characters." >&2
+    exit 1
+fi
+
+if ! printf '%s\n' "$subject" | grep -Eq '^[a-z][a-z0-9-]*: .+'; then
+    echo "Commit subject must use '<type>: <summary>'." >&2
+    exit 1
+fi
+
+awk '
+    NR > 1 && length($0) > 80 {
+        printf "Commit body line %d exceeds 80 characters.\n", NR - 1
+        failed = 1
+    }
+    END { exit failed }
+' "$message_file"
