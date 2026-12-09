@@ -17,6 +17,14 @@ Thanks for your interest. Halcyon is licensed under the [GNU AGPL v3](LICENSE).
 - Keep the setup desktop-neutral: no hard dependency on GNOME, KDE or any other desktop environment.
 - Keep commits small, with one fix or feature each and a short, imperative message.
 
+## Local checks
+
+Enable the repository hooks once per clone with `git config core.hooksPath .githooks`.
+The pre-commit hook runs the CI shell, ShellCheck, installer dry-run, Python test, and
+QML syntax checks. Install `shellcheck` and `qt6-declarative-dev-tools` first.
+The commit-msg hook requires a `<type>: <summary>` subject of at most 50 characters
+and body lines of at most 80 characters.
+
 ## License of contributions
 
 By submitting a contribution you agree that it is licensed under the AGPL-3.0, the same as the project.

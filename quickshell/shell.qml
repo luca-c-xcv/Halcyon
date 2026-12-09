@@ -29,7 +29,11 @@ ShellRoot {
         onPowerRequested: power.open = true
     }
 
-    Launcher { id: launcher }
+    Launcher {
+        id: launcher
+        onPowerRequested: power.open = true
+        onSettingsRequested: shell.settingsOpen = true
+    }
     Clipboard { id: clipboard }
     WallpaperPicker { id: wallpaper }
     CalendarPopup { id: calendar }
