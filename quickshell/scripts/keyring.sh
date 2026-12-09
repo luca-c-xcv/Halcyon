@@ -26,7 +26,7 @@ case "${1:-}" in
         done | sort -f
         ;;
     lock)
-        gd --object-path "$SVC" --method org.freedesktop.Secret.Service.Lock "[objectpath '$COLL']" >/dev/null
+        gd --object-path "$SVC" --method org.freedesktop.Secret.Service.Lock "[objectpath '$COLL']" >/dev/null || exit 1
         ;;
     unlock)
         out=$(gd --object-path "$SVC" --method org.freedesktop.Secret.Service.Unlock "[objectpath '$COLL']") || exit 1
