@@ -9,7 +9,9 @@
 #   --build-quickshell   build + install Quickshell from source (use when no package exists)
 #   --font               install the SauceCodePro Nerd Font into ~/.local/share/fonts
 #   --wallpaper          generate ~/.config/hypr/wallpapers/dark_minimal.png if missing
-#   --with-hypr          install hypr/hyprland.conf (backs up the old one) + hypridle/hyprlock confs
+#   --with-hypr          install hypr/hyprland.conf (backs up the old one) + hypridle.conf
+#                        (the lock screen is Quickshell's own Lock.qml, not hyprlock; hyprlock
+#                        is installed only as a manual fallback, with no config shipped for it)
 #   --disable-services   disable swaync/dunst/mako user services (they conflict with Quickshell)
 #   --dry-run            print what would be done without changing anything
 #   -y, --yes            do not ask for confirmation
@@ -83,6 +85,13 @@ install_pkgs() {
     esac
 }
 
+# Same as install_pkgs, but a single failed/unavailable package only warns
+# instead of aborting the whole script (set -e); used for bulk package lists.
+install_pkgs_safe() {
+    install_pkgs "$@" \
+        || warn "Some packages failed to install (see $pm output above); install the missing ones manually and re-run."
+}
+
 # ---------------------------------------------------------------- dependencies
 install_deps() {
     [ -n "$pm" ] || { warn "No supported package manager (pacman/dnf/apt); install deps manually."; return; }
@@ -91,10 +100,11 @@ install_deps() {
 
     case "$pm" in
         pacman)
-            install_pkgs hyprland hyprlock hypridle networkmanager network-manager-applet \
+            install_pkgs_safe hyprland hyprlock hypridle networkmanager network-manager-applet \
                 pipewire pipewire-pulse wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot \
                 playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
-                wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils \
+                wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
+                xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
                 libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon
             have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
             if ! have qs; then
@@ -105,10 +115,11 @@ install_deps() {
             fi
             ;;
         dnf)
-            install_pkgs hyprland hyprlock hypridle NetworkManager network-manager-applet \
+            install_pkgs_safe hyprland hyprlock hypridle NetworkManager network-manager-applet \
                 pipewire wireplumber upower bluez blueman pavucontrol wofi swaybg flameshot playerctl \
                 brightnessctl jq ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils \
-                wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                wl-clipboard cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
+                xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
                 libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon
             for p in cliphist hyprsunset; do
                 have "$p" || install_pkgs "$p" || warn "$p could not be installed (install it manually)."
@@ -121,9 +132,10 @@ install_deps() {
             ;;
         apt)
             run sudo apt-get update
-            install_pkgs network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
+            install_pkgs_safe network-manager network-manager-gnome pipewire wireplumber upower bluez blueman \
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
                 unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
+                xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
                 libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon
             for p in hyprland hyprlock hypridle; do
                 have "$p" || install_pkgs "$p" \
@@ -152,7 +164,7 @@ build_quickshell() {
     say "Building Quickshell from source"
     case "$pm" in
         apt)
-            install_pkgs build-essential cmake ninja-build pkg-config git qt6-base-dev \
+            install_pkgs_safe build-essential cmake ninja-build pkg-config git qt6-base-dev \
                 qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
                 qt6-shadertools-dev qt6-wayland-dev qt6-wayland-private-dev \
                 qml6-module-qtquick-controls libwayland-dev wayland-protocols libdrm-dev \
@@ -161,13 +173,13 @@ build_quickshell() {
                 libxcb1-dev spirv-tools
             ;;
         dnf)
-            install_pkgs gcc-c++ cmake ninja-build pkgconf git qt6-qtbase-devel \
+            install_pkgs_safe gcc-c++ cmake ninja-build pkgconf git qt6-qtbase-devel \
                 qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
                 qt6-qtwayland-devel wayland-devel wayland-protocols-devel libdrm-devel \
                 mesa-libgbm-devel pipewire-devel pam-devel cli11-devel jemalloc-devel spirv-tools
             ;;
         pacman)
-            install_pkgs base-devel cmake ninja git qt6-base qt6-declarative qt6-shadertools \
+            install_pkgs_safe base-devel cmake ninja git qt6-base qt6-declarative qt6-shadertools \
                 qt6-wayland wayland wayland-protocols libdrm pipewire cli11 jemalloc
             ;;
         *) warn "Unknown distro: install the Quickshell build dependencies manually." ;;
@@ -236,6 +248,13 @@ install_config() {
     run chmod +x "$dest"/scripts/*.sh
 }
 
+install_portal_config() {
+    say "Installing XDG Desktop Portal config to $cfg/xdg-desktop-portal"
+    run mkdir -p "$cfg/xdg-desktop-portal"
+    [ -e "$cfg/xdg-desktop-portal/hyprland-portals.conf" ] || \
+        run cp "$src/xdg-desktop-portal/hyprland-portals.conf" "$cfg/xdg-desktop-portal/hyprland-portals.conf"
+}
+
 install_hypr() {
     say "Installing Hyprland config to $cfg/hypr"
     run mkdir -p "$cfg/hypr"
@@ -256,6 +275,7 @@ install_hypr() {
 [ "$do_wall" = 1 ]    && make_wallpaper
 [ "$do_disable" = 1 ] && disable_services
 install_config
+install_portal_config
 if [ "$do_hypr" = 1 ]; then
     install_hypr
 else
