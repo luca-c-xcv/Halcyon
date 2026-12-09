@@ -5,7 +5,7 @@ img="$1"
 
 if command -v magick >/dev/null 2>&1; then im="magick"; else im="convert"; fi
 
-$im "$img[0]" -resize 120x120 -colors 12 -depth 8 -format %c histogram:info:- 2>/dev/null |
+$im "${img}[0]" -resize 120x120 -colors 12 -depth 8 -format %c histogram:info:- 2>/dev/null |
 awk '
 function hex2dec(h,   i, v) {
     h = tolower(h); v = 0
