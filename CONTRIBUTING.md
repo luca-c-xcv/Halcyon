@@ -6,6 +6,9 @@ Thanks for your interest. Halcyon is licensed under the [GNU AGPL v3](LICENSE).
 
 1. For anything non-trivial, open an issue first describing what you want to change and why.
 2. Fork, make your change on a branch, and open a pull request that references the issue.
+3. When an issue is available, reference it in both the commit message and the pull request
+   description (for example, `Refs #123`).
+4. Sign your commits with a GitHub-supported signing key (for example, `git commit -S`).
 
 ## Making a change
 
