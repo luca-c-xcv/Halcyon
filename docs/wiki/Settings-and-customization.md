@@ -1,0 +1,77 @@
+# Settings and customization
+
+Open Settings with `Super + C` in the bundled keymap, or right-click the bar's gear. The
+sidebar search finds settings by name or description. Changes commonly apply immediately
+and are persisted, but some actions require external tools or authorization.
+
+## Settings pages
+
+| Page | What it controls |
+|---|---|
+| Mouse and touchpad | Pointer sensitivity, acceleration, scrolling, focus behavior, tapping and per-device overrides. |
+| Displays | Arrangement, resolution, refresh rate, scale, rotation, enablement and brightness. Changes have a 15-second keep/revert prompt. |
+| Keyboard | Layouts, variants, XKB options, repeat and NumLock. |
+| Sound, Network, Bluetooth | Devices, audio and network connectivity. Wi-Fi authentication uses NetworkManager. |
+| Power and idle | Profiles, idle timers, lid and power-button behavior, battery actions and brightness limits. |
+| Keyring | Secret Service status, lock/unlock and saved items; Seahorse opens as the external manager. |
+| Appearance | Theme, accent, fonts, shadows, quick-settings tiles, lock-screen options and developer mode. |
+| Wallpaper | Wallpaper selection, slideshow and optional wallpaper-derived accent. |
+| Widgets | Weather, statistics, media and related desktop controls. |
+| Bar | Screen selection, layouts, position, appearance, overflow, tray visibility and auto-hide. |
+| Notifications | Sounds, quiet hours and per-application notification rules. |
+| Shortcuts | Search, record, edit, add or delete bindings in the Hyprland config. |
+| Date and time | Clock format, time zone and automatic synchronization. System changes require authorization. |
+| Default apps | MIME defaults for common application categories using XDG tools. |
+| Window rules | Per-application floating, workspace, pin, center and opacity rules. |
+| Backup | Export or import settings and optionally restore Hyprland configuration. |
+| Printers | CUPS printers, default printer, test pages and print queue. |
+| Developer | Dependency self-check, logs and diagnostics; enable developer mode in Appearance first. |
+
+Pages rely on the corresponding programs and services. For example, changing a time zone
+uses `timedatectl` and polkit, while window-rule changes require Hyprland.
+
+## Persistent and generated files
+
+Halcyon uses `$XDG_CONFIG_HOME/hypr`, or `~/.config/hypr` when the variable is unset:
+
+| File | Purpose |
+|---|---|
+| `qs-settings.json` | Persistent settings and the settings UI's source of truth. |
+| `qs-settings.conf` | Generated Hyprland settings, sourced by the bundled config. |
+| `qs-windowrules.conf` | Generated application rules, sourced by the bundled config. |
+| `hypridle.conf` | Idle configuration; regenerated when idle settings change. |
+| `qs-history.json` | Persistent notification history. |
+| `hyprland.conf` | Main Hyprland configuration, including bindings and generated-file sources. |
+
+Many settings apply immediately using `hyprctl`; generated configuration makes them
+survive reloads. Per-device changes can trigger a reload. Do not treat generated `.conf`
+files as permanent places for manual edits: Settings can overwrite them. If maintaining
+your own `hyprland.conf`, add the appropriate `source` lines from the bundled config and
+ensure the generated files exist. The settings source belongs after defaults so that its
+values take precedence.
+
+If the JSON file cannot be parsed, Halcyon reports a storage error and prevents settings
+from being saved rather than overwriting the file. Preserve a copy before investigating.
+To reset settings, back up `qs-settings.json` and `qs-settings.conf` before removing them;
+this does not automatically undo other generated files or changes to the main config.
+
+## Shortcuts, rules and backups
+
+The shortcut editor modifies `hyprland.conf` through `scripts/binds.py`, saves a
+`hyprland.conf.binds.bak` backup and reloads Hyprland. It requires Python 3. Window rules
+are generated into `qs-windowrules.conf`; apply the rules to reload Hyprland.
+
+The Backup page exports settings and `hyprland.conf` to a `.tar.gz` archive and can import
+them, optionally restoring the main Hyprland config. Existing files are backed up during
+import. This is a configuration backup, not a backup of all application data, packages or
+the complete desktop. Inspect archives and keep independent backups before restoring.
+
+## Appearance
+
+Dark, light and time-based automatic themes are available; automatic mode uses light
+between 07:00 and 19:00. The lock screen remains dark. Accent colors can be chosen directly
+or derived from the wallpaper. Animations, blur and soft shadows can be adjusted separately.
+The supplied Hyprland configuration includes a layer rule for Quickshell blur; if using
+your own configuration, copy the relevant rule and enable blur.
+
+[Home](https://github.com/luca-c-xcv/Halcyon/wiki/Home) · [System integration](https://github.com/luca-c-xcv/Halcyon/wiki/System-integration)
