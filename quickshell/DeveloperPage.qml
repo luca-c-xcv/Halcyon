@@ -6,6 +6,7 @@ Page {
     id: page
     property var checks: []
     property var logLines: []
+    property string diagnostics: ""
     property bool errorsOnly: false
 
     readonly property var shownLog: errorsOnly
@@ -14,6 +15,7 @@ Page {
     function refresh() {
         checker.run([Quickshell.shellPath("scripts/selfcheck.sh")]);
         logger.run([Quickshell.shellPath("scripts/qslog.sh"), "300"]);
+        diagnosticCmd.run([Quickshell.shellPath("scripts/diagnostics.sh")]);
     }
 
     Cmd {
@@ -24,6 +26,7 @@ Page {
         })
     }
     Cmd { id: logger; onFinished: text => page.logLines = text.split("\n") }
+    Cmd { id: diagnosticCmd; onFinished: text => page.diagnostics = text }
 
     onVisibleChanged: if (visible) refresh()
 
@@ -73,6 +76,14 @@ Page {
     }
 
     Heading { text: "Quickshell log" }
+    Text {
+        width: parent.width
+        text: "Lock authentication errors appear here. Review logs before sharing them."
+        wrapMode: Text.WordWrap
+        font.family: Theme.font
+        font.pixelSize: Theme.fontSize - 1
+        color: Theme.muted
+    }
     SettingRow {
         label: "Errors and warnings only"
         Toggle { checked: page.errorsOnly; onToggled: v => page.errorsOnly = v }
@@ -96,6 +107,18 @@ Page {
                 readOnly: true
                 selectByMouse: true
                 text: page.shownLog.length > 0 ? page.shownLog.join("\n") : "(log empty or `qs log` unavailable)"
+                font.family: "monospace"
+                font.pixelSize: Theme.fontSize - 2
+                color: Theme.text
+            }
+
+            Heading { text: "Supervisor and portal diagnostics" }
+            TextEdit {
+                width: parent.width
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.WrapAnywhere
+                text: page.diagnostics || "No diagnostics loaded."
                 font.family: "monospace"
                 font.pixelSize: Theme.fontSize - 2
                 color: Theme.text

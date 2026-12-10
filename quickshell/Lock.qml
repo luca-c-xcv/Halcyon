@@ -13,7 +13,22 @@ Scope {
     property bool checking: false
     property string authError: ""
     property string pending: ""
+    property bool passwordArmed: false
     property string wallpaper: ""
+    property bool fingerprintArmed: false
+    property string fingerprintStatus: ""
+
+    onLockedChanged: {
+        if (!locked) {
+            fingerprintArmed = false;
+            passwordArmed = false;
+            fingerprintStatus = "";
+            pending = "";
+            checking = false;
+            if (fingerprint.active) fingerprint.abort();
+            if (pam.active) pam.abort();
+        }
+    }
 
     function lock() {
         if (locked) return;
@@ -21,16 +36,30 @@ Scope {
         authError = "";
         wallCmd.run([Quickshell.shellPath("scripts/wallpaper.sh"), "current"]);
         locked = true;
+        if (Conf.ui.lockFingerprint === true) startFingerprint();
+    }
+
+    function startFingerprint() {
+        if (!locked || fingerprint.active || Conf.ui.lockFingerprint !== true) return;
+        fingerprintArmed = true;
+        fingerprintStatus = "Waiting for fingerprint…";
+        if (!fingerprint.start()) {
+            fingerprintArmed = false;
+            fingerprintStatus = "Fingerprint unavailable; use password or retry";
+            console.error("Could not start fingerprint PAM authentication.");
+        }
     }
 
     function submit(password) {
         if (pam.active || password === "") return;
         pending = password;
+        passwordArmed = true;
         checking = true;
         failed = false;
         authError = "";
         if (!pam.start()) {
             pending = "";
+            passwordArmed = false;
             checking = false;
             failed = true;
             authError = "Authentication unavailable";
@@ -50,6 +79,8 @@ Scope {
         }
 
         onCompleted: result => {
+            if (!root.passwordArmed) return;
+            root.passwordArmed = false;
             root.pending = "";
             root.checking = false;
             if (result === PamResult.Success) root.locked = false;
@@ -58,6 +89,35 @@ Scope {
                 root.authError = result === PamResult.Failed ? "Wrong password" : "Authentication unavailable";
                 if (result !== PamResult.Failed)
                     console.error("PAM authentication failed: " + PamResult.toString(result));
+            }
+        }
+    }
+
+    PamContext {
+        id: fingerprint
+        configDirectory: Quickshell.shellPath("pam")
+        config: "fingerprint.conf"
+
+        onPamMessage: {
+            if (!root.fingerprintArmed) return;
+            if (this.responseRequired) {
+                root.fingerprintArmed = false;
+                root.fingerprintStatus = "Fingerprint unavailable; use password or retry";
+                console.error("Fingerprint PAM unexpectedly requested a response.");
+                this.abort();
+            } else if (this.message !== "") {
+                root.fingerprintStatus = this.message;
+            }
+        }
+
+        onCompleted: result => {
+            if (!root.fingerprintArmed) return;
+            root.fingerprintArmed = false;
+            if (result === PamResult.Success && root.locked) {
+                root.locked = false;
+            } else if (root.locked) {
+                root.fingerprintStatus = "Fingerprint not verified; use password or retry";
+                console.warn("Fingerprint authentication did not succeed: " + PamResult.toString(result));
             }
         }
     }
@@ -154,6 +214,24 @@ Scope {
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize
                     color: Theme.critical
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: Conf.ui.lockFingerprint === true && root.fingerprintStatus !== ""
+                    text: root.fingerprintStatus
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize - 1
+                    color: Theme.muted
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: Conf.ui.lockFingerprint === true && !root.fingerprintArmed
+                    text: "Retry fingerprint"
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize - 1
+                    color: Theme.accent
+                    MouseArea { anchors.fill: parent; onClicked: root.startFingerprint() }
                 }
 
                 Text {

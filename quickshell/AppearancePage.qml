@@ -136,6 +136,11 @@ Page {
 
     Heading { text: "Lock screen" }
     SettingRow {
+        label: "Fingerprint unlock"
+        hint: "Requires fprintd, pam_fprintd and an enrolled fingerprint; password remains available"
+        Toggle { checked: Conf.ui.lockFingerprint === true; onToggled: v => Conf.setSection("ui", "lockFingerprint", v) }
+    }
+    SettingRow {
         label: "Clock size"
         Dropdown {
             width: 200
