@@ -23,9 +23,8 @@
   architecture, update the relevant detailed documentation as part of the
   change. Verify instructions against the implementation; include important
   prerequisites, side effects and limitations.
-- If the local `wiki/` directory exists, update its relevant pages as well.
-  It is a locally excluded working copy, not a published GitHub Wiki; do not
-  force-add it, assume it exists in other clones, or link to it from the
-  public README.
+- If the `docs/wiki/` directory exists, update its relevant pages as well.
+  It is a working copy, not the GitHub Wiki itself; do not assume it exists in
+  other clones or link to local pages from the public README.
 - Keep tracked documentation and `install.sh` consistent. Do not remove
   essential public instructions merely because a local wiki page covers them.
