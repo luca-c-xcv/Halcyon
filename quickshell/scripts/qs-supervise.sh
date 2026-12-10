@@ -5,6 +5,12 @@
 crashes=0
 window_start=0
 child=
+report() {
+    echo "$1" >&2
+    if command -v logger >/dev/null 2>&1; then
+        logger -t halcyon-supervisor -- "$1" || echo "Could not write supervisor event to the journal." >&2
+    fi
+}
 stop() {
     trap - INT TERM HUP
     if [ -n "$child" ]; then
@@ -21,6 +27,7 @@ while :; do
     code=$?
     child=
     [ "$code" -eq 0 ] && exit 0
+    report "Quickshell exited unexpectedly with status $code."
     now=$(date +%s)
     if [ "$crashes" -eq 0 ] || [ $((now - window_start)) -gt 60 ]; then
         crashes=0
@@ -28,7 +35,7 @@ while :; do
     fi
     crashes=$((crashes + 1))
     if [ "$crashes" -gt 5 ]; then
-        echo "Quickshell keeps crashing; gave up restarting. Run 'qs' in a terminal to see the error." >&2
+        report "Quickshell keeps crashing; gave up restarting. Run 'qs' in a terminal to see the error."
         command -v notify-send >/dev/null 2>&1 &&
             notify-send -u critical "Quickshell keeps crashing" "Gave up restarting. Run 'qs' in a terminal to see the error."
         exit "$code"

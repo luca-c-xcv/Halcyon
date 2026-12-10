@@ -186,11 +186,27 @@ git clone https://github.com/luca-c-xcv/Halcyon.git && cd Halcyon
 | `--font` | install SauceCodePro Nerd Font into `~/.local/share/fonts` |
 | `--strata` | install the [Strata](https://stratafiles.io/) file manager and make it the default folder handler (`SUPER+N`); downloads upstream's installer, which asks before using `sudo` |
 | `--wallpaper` | generate a default wallpaper if missing |
-| `--with-hypr` | install `hypr/hyprland.conf` and `hypridle.conf` (the old `hyprland.conf` is backed up) |
+| `--with-hypr` | install missing `hypr/hyprland.conf` and `hypridle.conf` |
+| `--replace-configs` | replace existing selected Quickshell, portal and Hyprland configs, keeping backups |
 | `--disable-services` | disable swaync/dunst/mako user services (they conflict with Quickshell) |
 | `--dry-run`, `-y`, `-h` | preview, no confirmation, help |
 
-With no option the script only copies the Quickshell config. Replaced files are kept as `*.bak.<timestamp>`.
+Existing configs are preserved by default. To update them, preview with
+`./install.sh --dry-run --with-hypr --replace-configs`, then run
+`./install.sh --with-hypr --replace-configs`. This replaces the selected configs rather
+than merging customizations; their previous versions are moved to `*.bak.<timestamp>`.
+The generated `qs-settings.json`, `qs-settings.conf` and `qs-windowrules.conf` are preserved.
+To restore a backup, first move the installed file or directory to another name, then
+move the desired backup back to its original name. For example, replace `TIMESTAMP`
+below with the backup's suffix and ensure `quickshell.before-rollback` does not exist:
+
+```bash
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+mv -- "$cfg/quickshell" "$cfg/quickshell.before-rollback"
+mv -- "$cfg/quickshell.bak.TIMESTAMP" "$cfg/quickshell"
+```
+
+Use the same procedure for individual Hyprland or portal files.
 The lock screen is Quickshell's own `Lock.qml`; no `hyprlock` config is installed.
 
 ### Option B: by hand
@@ -327,6 +343,9 @@ All Quickshell actions are `qs ipc call <target> <function>`; `qs ipc show` list
 - **Window rules** – per-app class rules (always float/tile, open on workspace, pin, centre, opacity) written to `~/.config/hypr/qs-windowrules.conf`; press Apply to reload Hyprland. If you keep your own `hyprland.conf`, add `source = ~/.config/hypr/qs-windowrules.conf` (the installer creates the file).
 - **Backup** – export `qs-settings.json` + `hyprland.conf` to a `.tar.gz`, or import one (optionally restoring `hyprland.conf`; old files are kept as `.bak`).
 - **Developer** (only after Appearance → Developer mode): dependency self-check (which tools are missing and what stops working) and the Quickshell log (`qs log`) with an errors-only filter.
+- **Diagnostics** on the Developer page also shows supervisor and portal events from
+  the user journal and the Hyprland portal service status. Lock authentication errors
+  appear in the Quickshell log. Review logs before sharing them.
 - **Printers** – CUPS printers, default printer, test page, print queue.
 
 Mechanism: values are applied live with `hyprctl keyword …` and saved to
@@ -358,7 +377,9 @@ Settings > Shortcuts needs `python3` (it edits `hyprland.conf` through `quickshe
 - Night light needs `hyprsunset`; the clipboard needs `cliphist`; weather needs network access to wttr.in.
 - Animations/blur switches write `animations`/`decoration:blur` into `qs-settings.conf` only once toggled.
 
-- Unlock uses PAM `pam_unix` (`pam/password.conf`); fingerprint is not supported.
+- Password unlock uses PAM `pam_unix` (`pam/password.conf`). Fingerprint unlock is
+  optional: install `fprintd` and its `pam_fprintd` module, enroll with `fprintd-enroll`,
+  then enable it under Appearance → Lock screen. Password unlock remains available.
 - Cursor size is an env var in `hyprland.conf` (needs a restart), so it is not in Settings.
 - `hyprland.conf` uses the Hyprland 0.53 syntax (`windowrule { match:… }`, `gesture =`).
 
