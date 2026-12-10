@@ -23,7 +23,7 @@ class IsolatedTest(unittest.TestCase):
         self.home.mkdir()
         self.temp = self.base / "temp"
         self.temp.mkdir()
-        for name in ("date", "dirname", "grep", "sed", "tr"):
+        for name in ("date", "dirname", "grep", "sed", "tr", "mkdir", "cp", "mv", "chmod"):
             (self.bin / name).symlink_to(shutil.which(name))
         self.env = {
             "PATH": str(self.bin),
@@ -104,6 +104,66 @@ class IsolatedTest(unittest.TestCase):
         self.assertNotIn("Installing Quickshell config", result.stdout)
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_existing_configs_are_preserved_unless_replacement_requested(self):
+        config = self.home / ".config"
+        shell = config / "quickshell"
+        shell.mkdir(parents=True)
+        (shell / "custom").write_text("shell")
+        hypr = config / "hypr"
+        hypr.mkdir()
+        (hypr / "hyprland.conf").write_text("hypr")
+        (hypr / "hypridle.conf").write_text("idle")
+        (hypr / "qs-settings.json").write_text("settings")
+        portal = config / "xdg-desktop-portal"
+        portal.mkdir()
+        (portal / "hyprland-portals.conf").write_text("portal")
+
+        result = self.run_script(ROOT / "install.sh", "--with-hypr")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual((shell / "custom").read_text(), "shell")
+        self.assertEqual((hypr / "hyprland.conf").read_text(), "hypr")
+        self.assertEqual((hypr / "hypridle.conf").read_text(), "idle")
+        self.assertEqual((portal / "hyprland-portals.conf").read_text(), "portal")
+
+        result = self.run_script(ROOT / "install.sh", "--with-hypr", "--replace-configs")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue((shell / "shell.qml").exists())
+        self.assertEqual(next(config.glob("quickshell.bak.*")).joinpath("custom").read_text(), "shell")
+        for directory, name, original in (
+            (hypr, "hyprland.conf", "hypr"),
+            (hypr, "hypridle.conf", "idle"),
+            (portal, "hyprland-portals.conf", "portal"),
+        ):
+            self.assertEqual(next(directory.glob(name + ".bak.*")).read_text(), original)
+            self.assertNotEqual((directory / name).read_text(), original)
+        self.assertEqual((hypr / "qs-settings.json").read_text(), "settings")
+
+    def test_replacement_dry_run_does_not_change_configs(self):
+        shell = self.home / ".config" / "quickshell"
+        shell.mkdir(parents=True)
+        (shell / "custom").write_text("shell")
+        result = self.run_script(ROOT / "install.sh", "--dry-run", "--replace-configs")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("+ mv ", result.stdout)
+        self.assertEqual((shell / "custom").read_text(), "shell")
+        self.assertEqual(list(shell.parent.glob("quickshell.bak.*")), [])
+
+    def test_existing_backup_is_never_overwritten(self):
+        (self.bin / "date").unlink()
+        self.stub("date", 'echo "fixed"')
+        config = self.home / ".config"
+        shell = config / "quickshell"
+        shell.mkdir(parents=True)
+        (shell / "custom").write_text("current")
+        backup = config / "quickshell.bak.fixed"
+        backup.mkdir()
+        (backup / "custom").write_text("previous")
+        result = self.run_script(ROOT / "install.sh", "--replace-configs")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Backup already exists", result.stdout)
+        self.assertEqual((shell / "custom").read_text(), "current")
+        self.assertEqual((backup / "custom").read_text(), "previous")
+
     def test_supervisor_restarts_and_stops_after_clean_exit(self):
         self.env["COUNT_FILE"] = str(self.base / "count")
         self.stub("sleep", "exit 0")
@@ -118,12 +178,17 @@ class IsolatedTest(unittest.TestCase):
 
     def test_supervisor_limits_crash_loop(self):
         self.env["NOTICE_FILE"] = str(self.base / "notice")
+        self.env["EVENT_LOG"] = str(self.base / "events")
         self.stub("sleep", "exit 0")
         self.stub("qs", "exit 23")
         self.stub("notify-send", ': > "$NOTICE_FILE"')
+        self.stub("logger", 'echo "$*" >> "$EVENT_LOG"')
         result = self.run_script(ROOT / "quickshell/scripts/qs-supervise.sh")
         self.assertEqual(result.returncode, 23, result.stdout)
         self.assertTrue(Path(self.env["NOTICE_FILE"]).exists())
+        self.assertIn("exited unexpectedly with status 23", result.stdout)
+        self.assertIn("gave up restarting", result.stdout)
+        self.assertIn("halcyon-supervisor", Path(self.env["EVENT_LOG"]).read_text())
 
     def test_supervisor_terminates_its_child(self):
         self.env["CHILD_FILE"] = str(self.base / "child")
@@ -165,6 +230,15 @@ class IsolatedTest(unittest.TestCase):
         result = self.run_script(ROOT / "quickshell/scripts/portal-start.sh")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(len(Path(self.env["PORTAL_LOG"]).read_text().splitlines()), 1)
+
+    def test_portal_failure_is_reported_to_journal(self):
+        self.env["EVENT_LOG"] = str(self.base / "events")
+        self.stub("dbus-update-activation-environment", "exit 1")
+        self.stub("logger", 'echo "$*" >> "$EVENT_LOG"')
+        result = self.run_script(ROOT / "quickshell/scripts/portal-start.sh")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Could not import", result.stdout)
+        self.assertIn("halcyon-portal", Path(self.env["EVENT_LOG"]).read_text())
 
 
 if __name__ == "__main__":
