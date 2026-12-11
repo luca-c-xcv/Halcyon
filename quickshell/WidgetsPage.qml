@@ -1,8 +1,34 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Page {
     id: page
+    property int currentGapsIn: 6
+    property int currentGapsOut: 8
+
+    function readGap(text, key) {
+        try {
+            const value = JSON.parse(text).custom.split(" ").map(Number);
+            if (value.length !== 4 || value.some(v => !Number.isInteger(v) || v < 0))
+                throw new Error("invalid gap value");
+            if (key === "in") currentGapsIn = value[0];
+            else currentGapsOut = value[0];
+        } catch (e) {
+            console.error("Could not read Hyprland gaps_" + key + ": " + e);
+        }
+    }
+
+    Process {
+        command: ["hyprctl", "-j", "getoption", "general:gaps_in"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: page.readGap(this.text, "in") }
+    }
+    Process {
+        command: ["hyprctl", "-j", "getoption", "general:gaps_out"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: page.readGap(this.text, "out") }
+    }
 
     Heading { text: "Bar widgets" }
 
@@ -75,6 +101,31 @@ Page {
         label: "Keep awake"
         hint: "Prevents locking, screen off and suspend while on"
         Toggle { checked: Ui.caffeine; onToggled: v => Ui.caffeine = v }
+    }
+
+    Heading { text: "Window gaps" }
+
+    SettingRow {
+        label: "Default inner gaps"
+        hint: "Space between windows; changing this sets the same gap on all sides"
+        Slider {
+            width: 300
+            from: 0; to: 100; stepSize: 1
+            showValue: true; suffix: " px"
+            value: Conf.gaps.in !== undefined ? Conf.gaps.in : page.currentGapsIn
+            onCommitted: v => Conf.setGap("in", v)
+        }
+    }
+    SettingRow {
+        label: "Default outer gaps"
+        hint: "Space at workspace edges; workspace shortcuts can override these defaults"
+        Slider {
+            width: 300
+            from: 0; to: 100; stepSize: 1
+            showValue: true; suffix: " px"
+            value: Conf.gaps.out !== undefined ? Conf.gaps.out : page.currentGapsOut
+            onCommitted: v => Conf.setGap("out", v)
+        }
     }
 
     Heading { text: "Effects" }

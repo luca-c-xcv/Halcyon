@@ -16,7 +16,7 @@ and are persisted, but some actions require external tools or authorization.
 | Keyring | Secret Service status, lock/unlock and saved items; Seahorse opens as the external manager. |
 | Appearance | Theme, accent, fonts, shadows, quick-settings tiles, lock-screen options and developer mode. |
 | Wallpaper | Wallpaper selection, slideshow and optional wallpaper-derived accent. |
-| Widgets | Weather, statistics, media and related desktop controls. |
+| Widgets and effects | Weather, statistics, media, default window gaps and desktop effects. |
 | Bar | Screen selection, layouts, position, appearance, overflow, tray visibility and auto-hide. |
 | Notifications | Sounds, quiet hours and per-application notification rules. |
 | Shortcuts | Search, record, edit, add or delete bindings in the Hyprland config. |
@@ -49,6 +49,10 @@ files as permanent places for manual edits: Settings can overwrite them. If main
 your own `hyprland.conf`, add the appropriate `source` lines from the bundled config and
 ensure the generated files exist. The settings source belongs after defaults so that its
 values take precedence.
+
+Under Settings → Widgets & effects → Window gaps, set the default inner and outer gaps
+in pixels. Each slider sets all four sides equally; until changed, existing Hyprland gap
+settings are left intact. Workspace-specific rules can override these defaults.
 
 If the JSON file cannot be parsed, Halcyon reports a storage error and prevents settings
 from being saved rather than overwriting the file. Preserve a copy before investigating.
