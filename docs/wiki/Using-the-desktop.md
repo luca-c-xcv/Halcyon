@@ -2,45 +2,147 @@
 
 The shortcuts below come from the supplied `hypr/hyprland.conf`. `Super` is the Windows or
 logo key. Your own Hyprland configuration can define different bindings; the searchable
-cheat sheet reads bindings loaded by Hyprland.
+cheat sheet reads bindings loaded by Hyprland. In slash-separated directional groups,
+the listed modifiers apply to every direction.
 
-## Essential shortcuts
+## Applications and shell
 
 | Shortcut | Action |
 |---|---|
 | `Super + Space` | Open the launcher. |
-| `Super + Ctrl + Shift + Space` | Open the launcher in command mode. |
+| `Super + Ctrl + Space` | Open the launcher in command mode. |
+| `Super + Return` | Open the default terminal. |
+| `Super + Ctrl + Return` | Open Terminator if available, otherwise the default terminal. |
+| `Super + Shift + Return` | Open Vim in the default terminal. |
+| `Super + B` | Open the default browser. |
+| `Super + N` | Open Strata. |
+| `Super + W` | Open the workspace overview and window list. |
 | `Super + C` | Open Settings. |
 | `Super + S` | Open quick settings. |
 | `Super + D` | Open the dashboard. |
-| `Super + O` | Open the workspace overview. |
+| `Super + Alt + H` | Search loaded keybindings. |
 | `Super + Shift + N` | Open the notification center. |
 | `Super + Alt + N` | Toggle do-not-disturb. |
 | `Super + Shift + Alt + N` | Clear current notifications. |
 | `Super + Shift + V` | Open clipboard history. |
-| `Super + Alt + W` | Open the wallpaper picker. |
 | `Super + Alt + M` | Open the volume mixer. |
 | `Super + Alt + P` | Open the mini media player. |
-| `Super + Alt + K` / `Super + Alt + I` | Toggle keep-awake / night light. |
-| `Super + Alt + H` | Search the loaded keybindings. |
+| `Super + Alt + K` | Toggle keep-awake. |
+| `Super + Alt + I` | Toggle night light. |
+| `Super + I` | Toggle the bar. |
+
+Vim must be installed, and the configured terminal must support `-e` to run it.
+
+## Session and screenshots
+
+| Shortcut | Action |
+|---|---|
 | `Super + Shift + P` | Open the power menu. |
 | `Super + Shift + Escape` | Request a session lock. |
-| `Super + I` | Toggle the bar. |
-| `Super + Alt + G` | Enter workspace gap adjustment mode. |
+| `Super + Ctrl + Escape` | Suspend. |
+| `Super + Shift + R` | Reload Hyprland. |
+| `Super + Ctrl + R` | Reload Hyprland. |
+| `Print` | Select a screenshot area with Flameshot and copy/save it. |
+| `Shift + Print` | Capture the screen with Flameshot and copy/save it. |
+| `Ctrl + Print` | Capture all screens with Flameshot. |
 
-The bundled configuration also binds `Super + Return` to a terminal, `Super + N` to
-Strata, `Super + Q` to close the active window and `Super + F` to fullscreen it. Number
-keys select workspaces; add Shift to move a window. Some inherited bindings point to
-personal scripts or optional applications not provided by Halcyon. Inspect or change
-them in Settings → Shortcuts or `hyprland.conf`.
+Screenshots saved by the first two commands go to `~/Pictures/Screenshots/`. Flameshot
+must be installed.
 
-In gap adjustment mode, press `I` or `O` to increase the current workspace's inner or
-outer gaps by 5 pixels. Hold Shift to decrease them, and press Escape or Enter to exit.
-The adjustment starts from an exact workspace rule if present, otherwise the global
-value; it does not calculate matching wildcard rules. Overrides last for the Hyprland
+## Windows and workspaces
+
+| Shortcut | Action |
+|---|---|
+| `Super + Q` | Close the focused window. |
+| `Super + Ctrl + Q` | Force-kill the focused window's process (`SIGKILL`); unsaved work may be lost. |
+| `Super + F` | Toggle fullscreen. |
+| `Super + Shift + F` | Toggle floating. |
+| `Super + T` | Toggle a window group. |
+| `Super + Shift + T` | Switch focus between tiled and floating windows. |
+| `Super + V` | Preselect a downward split. |
+| `Super + G` | Preselect a rightward split. |
+| `Super + Backspace` | Toggle the split direction. |
+| `Super + P` | Toggle pseudotiling. |
+| `Super + Left` / `Down` / `Up` / `Right` | Move focus in that direction. |
+| `Super + Shift + Left` / `Down` / `Up` / `Right` | Move the focused window in that direction. |
+| `Super + Ctrl + Shift + Left` / `Down` / `Up` / `Right` | Move the current workspace to the monitor in that direction. |
+| `Super + Tab` / `Super + Shift + Tab` | Switch to the next / previous existing workspace. |
+| `Super + Ctrl + Tab` / `Super + Ctrl + Shift + Tab` | Switch to the next / previous workspace on the current monitor. |
+| `Super + Ctrl + V` | Toggle the scratchpad workspace. |
+| `Super + Ctrl + N` | Move the focused window to the scratchpad. |
+| `Super + scroll down` / `Super + scroll up` | Switch to the next / previous existing workspace. |
+| `Super + left mouse drag` | Move a window. |
+| `Super + right mouse drag` | Resize a window. |
+| `Super + R` | Enter resize mode; see below. |
+| `Super + Ctrl + Alt + Left` / `Down` / `Up` / `Right` | Resize the focused window by 3 pixels in the selected direction. |
+| `Super + Ctrl + Alt + -` / `Super + Ctrl + Alt + =` | Decrease / increase current-workspace inner gaps by 3 pixels. |
+
+For workspace keys, Shift moves the focused window without following it; Alt moves it
+and follows. Each column below is a separate shortcut.
+
+| Workspace | Switch | Move window | Move and follow |
+|---|---|---|---|
+| 1 | `Super + 1` | `Super + Shift + 1` | `Super + Alt + 1` |
+| 2 | `Super + 2` | `Super + Shift + 2` | `Super + Alt + 2` |
+| 3 | `Super + 3` | `Super + Shift + 3` | `Super + Alt + 3` |
+| 4 | `Super + 4` | `Super + Shift + 4` | `Super + Alt + 4` |
+| 5 | `Super + 5` | `Super + Shift + 5` | `Super + Alt + 5` |
+| 6 | `Super + 6` | `Super + Shift + 6` | `Super + Alt + 6` |
+| 7 | `Super + 7` | `Super + Shift + 7` | `Super + Alt + 7` |
+| 8 | `Super + 8` | `Super + Shift + 8` | `Super + Alt + 8` |
+| 9 | `Super + 9` | `Super + Shift + 9` | `Super + Alt + 9` |
+| 10 | `Super + 0` | `Super + Shift + 0` | `Super + Alt + 0` |
+| 11 | `Super + F1` | `Super + Shift + F1` | `Super + Alt + F1` |
+| 12 | `Super + F2` | `Super + Shift + F2` | `Super + Alt + F2` |
+| 13 | `Super + F3` | `Super + Shift + F3` | `Super + Alt + F3` |
+| 14 | `Super + F4` | `Super + Shift + F4` | `Super + Alt + F4` |
+| 15 | `Super + F5` | `Super + Shift + F5` | `Super + Alt + F5` |
+| 16 | `Super + F6` | `Super + Shift + F6` | `Super + Alt + F6` |
+| 17 | `Super + F7` | `Super + Shift + F7` | `Super + Alt + F7` |
+| 18 | `Super + F8` | `Super + Shift + F8` | `Super + Alt + F8` |
+| 19 | `Super + F9` | `Super + Shift + F9` | `Super + Alt + F9` |
+| 20 | `Super + F10` | `Super + Shift + F10` | `Super + Alt + F10` |
+| 21 | `Super + F11` | `Super + Shift + F11` | `Super + Alt + F11` |
+| 22 | `Super + F12` | `Super + Shift + F12` | `Super + Alt + F12` |
+
+Hyprland's dwindle layout has no equivalent of i3's focus-parent/focus-child commands,
+and window grouping and split behavior are approximations. `Super + Ctrl + R` reloads
+Hyprland rather than restarting it.
+
+## Resize mode
+
+Press `Super + R` to enter this mode. The keys below work while it is active.
+
+| Shortcut | Action |
+|---|---|
+| `Left` / `Down` / `Up` / `Right` | Resize the focused window by 4 pixels in that direction. |
+| `Shift + Left` / `Down` / `Up` / `Right` | Resize the focused window by 12 pixels in that direction. |
+| `-` / `=` | Decrease / increase current-workspace inner gaps by 4 pixels. |
+| `Shift + -` / `Shift + =` | Decrease / increase current-workspace inner gaps by 12 pixels. |
+| `Return` / `Escape` / `Super + R` | Exit resize mode. |
+
+On the supplied US keyboard layout, `=` is the key that also produces `+` with Shift.
+
+Gap adjustments start from an exact workspace rule if present, otherwise the global
+value; they do not calculate matching wildcard rules. Overrides last for the Hyprland
 session and are restored after configuration reloads by Quickshell. Python 3 and
 `hyprctl` are required. The installer preserves an existing Hyprland configuration, so
-add the bundled gap-mode bindings yourself if upgrading an existing configuration.
+add the bundled bindings yourself if upgrading an existing configuration.
+
+## Hardware keys
+
+| Shortcut | Action |
+|---|---|
+| `XF86AudioRaiseVolume` / `XF86AudioLowerVolume` | Raise / lower output volume by 2%. |
+| `XF86AudioMute` | Toggle output mute. |
+| `XF86AudioMicMute` | Toggle microphone mute. |
+| `XF86MonBrightnessUp` / `XF86MonBrightnessDown` | Raise / lower display brightness. |
+| `XF86KbdBrightnessUp` / `XF86KbdBrightnessDown` | Raise / lower keyboard brightness. |
+| `XF86AudioPlay` / `XF86AudioPause` | Toggle media playback. |
+| `XF86AudioNext` / `XF86AudioPrev` | Skip to the next / previous track. |
+
+When enabled in Settings → Power & idle, Quickshell also handles the power key and
+laptop lid switches; their actions are configurable.
 
 ## Launcher and workspaces
 

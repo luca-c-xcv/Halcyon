@@ -86,6 +86,18 @@ class WorkspaceGapsTests(unittest.TestCase):
         self.invoke("out", "decrease")
         self.assertEqual(self.data["calls"][-1], "1, gapsout:0 0 5 0")
 
+    def test_explicit_adjustment_steps_and_invalid_steps(self):
+        self.invoke("in", "increase", "4")
+        self.assertEqual(self.data["calls"][-1], "1, gapsin:10 10 10 10")
+        self.invoke("in", "decrease", "12")
+        self.assertEqual(self.data["calls"][-1], "1, gapsin:0 0 0 0")
+        self.invoke("in", "increase", "3")
+        self.assertEqual(self.data["calls"][-1], "1, gapsin:3 3 3 3")
+        for step in ("0", "-1", "invalid"):
+            result = self.invoke("in", "increase", step, success=False)
+            self.assertTrue(result.stderr)
+        self.assertEqual(len(self.data["calls"]), 3)
+
     def test_overrides_are_scoped_to_the_hyprland_instance(self):
         self.invoke("in", "increase")
         self.env["HYPRLAND_INSTANCE_SIGNATURE"] = "another-instance"
