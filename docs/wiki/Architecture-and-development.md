@@ -49,6 +49,10 @@ stored values with defaults. Mutations notify QML bindings and schedule writes; 
 timer batches JSON and generated Hyprland configuration writes. Generated
 `qs-settings.conf` and `qs-windowrules.conf` are sourced by the supplied Hyprland config.
 Idle timer changes use a separate delayed write to `hypridle.conf` and restart hypridle.
+Default gaps are stored in the same settings files only after the user changes them.
+Workspace gap shortcuts use `workspace-gaps.py` and Hyprland workspace rules; their
+state is stored in the session runtime directory and replayed on configuration reload
+by the shell. The runtime state is scoped to the Hyprland instance.
 
 Some changes are also applied live using `hyprctl`; this is distinct from persistence.
 The loader reports invalid JSON as a storage error and blocks saves to avoid destroying

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 ShellRoot {
     id: shell
@@ -135,6 +136,16 @@ ShellRoot {
         onMenuRequested: power.open = true
         onLockRequested: locker.lock()
     }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded")
+                Quickshell.execDetached(["python3", Quickshell.shellPath("scripts/workspace-gaps.py"), "restore"]);
+        }
+    }
+    Component.onCompleted:
+        Quickshell.execDetached(["python3", Quickshell.shellPath("scripts/workspace-gaps.py"), "restore"])
 
     NotificationPopups { hub: notifHub }
     NotificationCenter { hub: notifHub }

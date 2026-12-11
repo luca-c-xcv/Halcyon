@@ -26,12 +26,21 @@ cheat sheet reads bindings loaded by Hyprland.
 | `Super + Shift + P` | Open the power menu. |
 | `Super + Shift + Escape` | Request a session lock. |
 | `Super + I` | Toggle the bar. |
+| `Super + Alt + G` | Enter workspace gap adjustment mode. |
 
 The bundled configuration also binds `Super + Return` to a terminal, `Super + N` to
 Strata, `Super + Q` to close the active window and `Super + F` to fullscreen it. Number
 keys select workspaces; add Shift to move a window. Some inherited bindings point to
 personal scripts or optional applications not provided by Halcyon. Inspect or change
 them in Settings → Shortcuts or `hyprland.conf`.
+
+In gap adjustment mode, press `I` or `O` to increase the current workspace's inner or
+outer gaps by 5 pixels. Hold Shift to decrease them, and press Escape or Enter to exit.
+The adjustment starts from an exact workspace rule if present, otherwise the global
+value; it does not calculate matching wildcard rules. Overrides last for the Hyprland
+session and are restored after configuration reloads by Quickshell. Python 3 and
+`hyprctl` are required. The installer preserves an existing Hyprland configuration, so
+add the bundled gap-mode bindings yourself if upgrading an existing configuration.
 
 ## Launcher and workspaces
 
