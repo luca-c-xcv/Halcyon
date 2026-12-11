@@ -50,7 +50,7 @@ if you already have Hyprland or Quickshell configuration, integrate it yourself 
 | `Super + C` | Open settings |
 | `Super + S` | Open quick settings |
 | `Super + D` | Open the dashboard |
-| `Super + O` | Open the workspace overview |
+| `Super + W` | Open the workspace overview |
 | `Super + Alt + H` | Search loaded keybindings |
 
 These are the bundled Hyprland bindings; existing configurations may differ. If the shell

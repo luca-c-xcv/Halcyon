@@ -59,9 +59,13 @@ def store(path, state):
 
 
 def main(args):
-    if args not in (["restore"], ["in", "increase"], ["in", "decrease"],
-                    ["out", "increase"], ["out", "decrease"]):
-        raise ValueError("Usage: workspace-gaps.py restore | in|out increase|decrease")
+    if args != ["restore"]:
+        if (len(args) not in (2, 3) or args[0] not in ("in", "out")
+                or args[1] not in ("increase", "decrease")):
+            raise ValueError("Usage: workspace-gaps.py restore | in|out increase|decrease [pixels]")
+        step = int(args[2]) if len(args) == 3 else 5
+        if step <= 0:
+            raise ValueError("Gap adjustment must be a positive number of pixels")
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
     if not runtime or not signature:
@@ -75,13 +79,13 @@ def main(args):
             for selector, values in state.items():
                 set_rule(selector, values)
             return
-        kind, direction = args
+        kind, direction = args[:2]
         selector = selector_for(query("activeworkspace"))
         values = state.get(selector, {})
         current = values[kind] if kind in values else initial_gap(selector, kind)
         if len(current) != 4 or any(not isinstance(v, int) or v < 0 for v in current):
             raise ValueError("Invalid Hyprland gap values")
-        delta = 5 if direction == "increase" else -5
+        delta = step if direction == "increase" else -step
         values[kind] = [max(0, v + delta) for v in current]
         set_rule(selector, values)
         state[selector] = values
