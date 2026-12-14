@@ -6,6 +6,7 @@ Bar 1.0 Bar.qml
 Workspaces 1.0 Workspaces.qml
 ActiveWindow 1.0 ActiveWindow.qml
 Network 1.0 Network.qml
+singleton NetworkStatus 1.0 NetworkStatus.qml
 Volume 1.0 Volume.qml
 Battery 1.0 Battery.qml
 Tray 1.0 Tray.qml
@@ -16,6 +17,8 @@ NotificationPopups 1.0 NotificationPopups.qml
 NotificationCenter 1.0 NotificationCenter.qml
 NotificationCard 1.0 NotificationCard.qml
 Cmd 1.0 Cmd.qml
+EventMonitor 1.0 EventMonitor.qml
+StatsConsumer 1.0 StatsConsumer.qml
 Toggle 1.0 Toggle.qml
 Slider 1.0 Slider.qml
 Btn 1.0 Btn.qml

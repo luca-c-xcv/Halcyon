@@ -18,8 +18,13 @@ Singleton {
     property var days: []
 
     readonly property bool fahrenheit: Conf.weather.units === "F"
+    readonly property string city: String(Conf.weather.city || "").trim()
     readonly property string unit: fahrenheit ? "°F" : "°C"
     readonly property string icon: iconFor(code)
+    property bool refreshPending: false
+
+    onCityChanged: debounce.restart()
+    onFahrenheitChanged: debounce.restart()
 
     function iconFor(c) {
         c = Number(c);
@@ -33,8 +38,11 @@ Singleton {
     }
 
     function refresh() {
-        if (proc.running) return;
-        const city = String(Conf.weather.city || "").trim();
+        if (proc.running) {
+            refreshPending = true;
+            return;
+        }
+        refreshPending = false;
         proc.command = ["curl", "-sf", "--max-time", "10",
             "https://wttr.in/" + encodeURIComponent(city) + "?format=j1"];
         proc.running = true;
@@ -44,6 +52,9 @@ Singleton {
 
     Process {
         id: proc
+        onExited: {
+            if (root.refreshPending) debounce.restart();
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -81,10 +92,6 @@ Singleton {
     }
 
     // City / units changes refetch (debounced while typing).
-    Connections {
-        target: Conf
-        function onDataChanged() { debounce.restart(); }
-    }
     Timer {
         id: debounce
         interval: 1500

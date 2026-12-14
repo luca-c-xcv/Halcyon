@@ -11,7 +11,19 @@ Singleton {
     property string status: ""     // result of the last mount/unmount/eject, shown in the USB popup
     readonly property bool busy: actionProc.running
 
-    function refresh() { if (!proc.running) proc.running = true; }
+    property bool refreshPending: false
+    function refresh() {
+        if (proc.running) refreshPending = true;
+        else { refreshPending = false; proc.running = true; }
+    }
+
+    EventMonitor {
+        id: events
+        command: ["env", "LC_ALL=C", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.UDisks2"]
+        pathPrefix: "/org/freedesktop/UDisks2"
+        onChanged: debounce.restart()
+    }
+    Timer { id: debounce; interval: 200; onTriggered: root.refresh() }
 
     function flatten(nodes, hotplug, disk, out) {
         for (const n of nodes) {
@@ -65,14 +77,18 @@ Singleton {
     Process {
         id: proc
         command: ["lsblk", "-J", "-o", "NAME,PATH,LABEL,SIZE,MOUNTPOINT,RM,HOTPLUG,TYPE,FSTYPE,MODEL"]
+        onExited: code => {
+            if (code !== 0) console.warn("Removable device refresh failed: " + code);
+            if (root.refreshPending) debounce.restart();
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const out = [];
                     root.flatten(JSON.parse(this.text).blockdevices || [], false, null, out);
-                    root.list = out;
+                    if (JSON.stringify(root.list) !== JSON.stringify(out)) root.list = out;
                 } catch (e) {
-                    root.list = [];
+                    console.warn("Invalid removable device data: " + e);
                 }
             }
         }
@@ -80,7 +96,7 @@ Singleton {
 
     Timer {
         id: poll
-        interval: 4000
+        interval: events.running ? 60000 : 4000
         running: true
         repeat: true
         triggeredOnStart: true

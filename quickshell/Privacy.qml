@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Which apps are currently capturing the microphone or a webcam (scripts/privacy.sh, polled).
 Singleton {
     id: root
 
@@ -11,33 +10,63 @@ Singleton {
     property var camApps: []
     readonly property bool mic: micApps.length > 0
     readonly property bool cam: camApps.length > 0
+    property bool micPending: false
 
     function toggleMicMute() {
         Quickshell.execDetached(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"]);
     }
-
-    Process {
-        id: proc
-        command: [Quickshell.shellPath("scripts/privacy.sh")]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const mic = [], cam = [];
-                for (const line of this.text.split("\n")) {
-                    const p = line.split("\t");
-                    if (p[0] === "mic" && p[1]) mic.push(p[1]);
-                    else if (p[0] === "cam" && p[1]) cam.push(p[1]);
-                }
-                if (mic.join() !== root.micApps.join()) root.micApps = mic;
-                if (cam.join() !== root.camApps.join()) root.camApps = cam;
-            }
-        }
+    function refreshMic() {
+        if (micProc.running) micPending = true;
+        else { micPending = false; micProc.running = true; }
     }
 
+    EventMonitor {
+        id: audioEvents
+        command: ["env", "LC_ALL=C", "pactl", "subscribe"]
+        requiredText: "source-output"
+        onChanged: micDebounce.restart()
+    }
+    Timer { id: micDebounce; interval: 200; onTriggered: root.refreshMic() }
     Timer {
-        interval: 3000
+        interval: audioEvents.running ? 60000 : 3000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: if (!proc.running) proc.running = true
+        onTriggered: root.refreshMic()
     }
+
+    Process {
+        id: micProc
+        command: ["bash", Quickshell.shellPath("scripts/privacy-microphone.sh")]
+        stdout: StdioCollector { id: micOutput }
+        onExited: code => {
+            if (code === 0) {
+                const apps = micOutput.text.split("\n").filter(l => l.startsWith("mic\t"))
+                    .map(l => l.slice(4)).filter(l => l !== "");
+                if (apps.join() !== root.micApps.join()) root.micApps = apps;
+            } else console.warn("Microphone detection failed: " + code);
+            if (root.micPending) micDebounce.restart();
+        }
+    }
+
+    Process {
+        id: cameraProc
+        command: ["python3", Quickshell.shellPath("scripts/privacy-cameras.py"), "--watch"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                try {
+                    const apps = JSON.parse(line);
+                    if (Array.isArray(apps) && apps.join() !== root.camApps.join()) root.camApps = apps;
+                } catch (e) {
+                    console.warn("Invalid camera detection output: " + e);
+                }
+            }
+        }
+        onExited: code => {
+            console.warn("Camera detection stopped: " + code);
+            cameraRetry.restart();
+        }
+    }
+    Timer { id: cameraRetry; interval: 3000; onTriggered: cameraProc.running = true }
 }
