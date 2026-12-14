@@ -4,20 +4,23 @@ read -r _ u n s i w q sq st _ < /proc/stat
 total=$((u + n + s + i + w + q + sq + st))
 idle=$((i + w))
 
-mem_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-mem_avail=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+set -- $(awk '/^MemTotal:/ {total=$2} /^MemAvailable:/ {avail=$2} END {print total, avail}' /proc/meminfo)
+mem_total=$1
+mem_avail=$2
 
 temp=0
 for want in coretemp k10temp zenpower cpu_thermal acpitz; do
     for hw in /sys/class/hwmon/hwmon*; do
-        [ "$(cat "$hw/name" 2>/dev/null)" = "$want" ] || continue
-        t=$(cat "$hw/temp1_input" 2>/dev/null)
+        read -r name 2>/dev/null < "$hw/name" || continue
+        [ "$name" = "$want" ] || continue
+        read -r t 2>/dev/null < "$hw/temp1_input" || continue
         [ -n "$t" ] && { temp=$t; break 2; }
     done
 done
 if [ "$temp" = 0 ]; then
-    t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
-    [ -n "$t" ] && temp=$t
+    if read -r t 2>/dev/null < /sys/class/thermal/thermal_zone0/temp; then
+        [ -n "$t" ] && temp=$t
+    fi
 fi
 
 net=$(awk -F'[: ]+' 'NR > 2 && $2 != "lo" {rx += $3; tx += $11} END {print rx + 0, tx + 0}' /proc/net/dev)

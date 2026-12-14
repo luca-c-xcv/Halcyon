@@ -42,6 +42,22 @@ weather, statistics and devices. The notification hub is shared between the bar,
 notification center, popups and dashboard. UI components invoke helper scripts or system
 commands for integrations rather than embedding all backend logic in QML.
 
+Camera activity is sampled every three seconds by a persistent Python process that scans
+accessible process file descriptors. It cannot identify processes whose descriptors the
+user cannot read and is not a security guarantee. Microphone activity uses `pactl`
+events, with a periodic refresh. NetworkManager and UDisks changes are monitored with
+`gdbus`; the network status helper reads cached Wi-Fi results without requesting a scan.
+Normal NetworkManager scanning and manual rescan controls remain available.
+
+Network, removable-device and microphone monitors retry after failures; they poll every
+five, four and three seconds respectively while the monitor is down, and every minute
+while it is running to recover from missed events. The camera worker restarts after a
+failure. These integrations require `gdbus`, Python 3, `pactl`, `jq` and their underlying
+system services; failures are reported in the Quickshell log. Statistics sample every
+two seconds only while a statistics widget or the dashboard is visible; CPU and network
+rates need a second sample after sampling resumes. Weather refreshes periodically and
+when its city or units change, not when unrelated settings are edited.
+
 ## Configuration lifecycle
 
 `Conf.qml` loads `qs-settings.json` from the Hyprland configuration directory and merges

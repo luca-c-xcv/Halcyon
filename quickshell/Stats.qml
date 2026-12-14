@@ -14,6 +14,11 @@ Singleton {
     property real up: 0
 
     property var prev: null
+    property int consumers: 0
+
+    function subscribe() { consumers++; }
+    function unsubscribe() { consumers = Math.max(0, consumers - 1); }
+    onConsumersChanged: if (consumers === 0) prev = null
 
     function speed(bytesPerSec) {
         if (bytesPerSec >= 1048576) return (bytesPerSec / 1048576).toFixed(1) + "M";
@@ -26,6 +31,7 @@ Singleton {
         command: [Quickshell.shellPath("scripts/stats.sh")]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root.consumers === 0) return;
                 const v = this.text.trim().split(" ").map(Number);
                 if (v.length < 7 || v.some(isNaN)) return;
                 const now = Date.now();
@@ -48,7 +54,7 @@ Singleton {
 
     Timer {
         interval: 2000
-        running: true
+        running: root.consumers > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!proc.running) proc.running = true
