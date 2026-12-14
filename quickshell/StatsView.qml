@@ -7,6 +7,7 @@ Row {
     readonly property bool detail: !Theme.compact || hh.hovered
     readonly property string tip: "CPU " + Stats.cpu + "%   RAM " + Stats.mem + "%   " + Stats.temp + "\u00b0C\n\u2193 " + Stats.speed(Stats.down) + "/s   \u2191 " + Stats.speed(Stats.up) + "/s"
     HoverHandler { id: hh }
+    StatsConsumer { active: root.visible }
 
     component Metric: Text {
         property real warn: 0

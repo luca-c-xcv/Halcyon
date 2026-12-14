@@ -28,6 +28,7 @@ PanelWindow {
     WlrLayershell.namespace: "qs-dashboard"
 
     onOpenChanged: if (open) Weather.refresh()
+    StatsConsumer { active: dash.visible }
 
     HyprlandFocusGrab {
         windows: [dash]
