@@ -63,7 +63,7 @@ must be installed.
 | `Super + G` | Preselect a rightward split. |
 | `Super + Backspace` | Toggle the split direction. |
 | `Super + P` | Toggle pseudotiling. |
-| `Super + Left` / `Down` / `Up` / `Right` | Move focus in that direction. |
+| `Super + Left` / `Up` / `Right` / `Down` | Cycle backward / backward / forward / forward in a window group; otherwise move focus in that direction. |
 | `Super + Shift + Left` / `Down` / `Up` / `Right` | Move the focused window in that direction. |
 | `Super + Ctrl + Shift + Left` / `Down` / `Up` / `Right` | Move the current workspace to the monitor in that direction. |
 | `Super + Tab` / `Super + Shift + Tab` | Switch to the next / previous existing workspace. |
@@ -105,9 +105,11 @@ and follows. Each column below is a separate shortcut.
 | 21 | `Super + F11` | `Super + Shift + F11` | `Super + Alt + F11` |
 | 22 | `Super + F12` | `Super + Shift + F12` | `Super + Alt + F12` |
 
-Hyprland's dwindle layout has no equivalent of i3's focus-parent/focus-child commands,
-and window grouping and split behavior are approximations. `Super + Ctrl + R` reloads
-Hyprland rather than restarting it.
+`Super + T` groups windows; while a window is grouped, the arrow keys cycle through
+its tabs (Left/Up backward, Right/Down forward). Outside a group, they move focus in
+the arrow's direction. Hyprland's dwindle layout has no equivalent of i3's
+focus-parent/focus-child commands, and window grouping and split behavior are
+approximations. `Super + Ctrl + R` reloads Hyprland rather than restarting it.
 
 ## Resize mode
 
