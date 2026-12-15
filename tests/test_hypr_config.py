@@ -10,6 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class HyprConfigTests(unittest.TestCase):
+    def test_arrow_keys_cycle_groups_or_move_focus(self):
+        config = (ROOT / "hypr/hyprland.conf").read_text(encoding="utf-8")
+        bindings = {}
+        for line in config.splitlines():
+            if line.startswith("bind = "):
+                parts = [part.strip() for part in line.split("=", 1)[1].split(",", 3)]
+                if len(parts) == 4:
+                    mods, key, dispatcher, command = parts
+                    bindings[(mods, key)] = (dispatcher, command)
+
+        for key, cycle, direction in (
+                ("left", "b", "l"), ("up", "b", "u"),
+                ("right", "f", "r"), ("down", "f", "d")):
+            dispatcher, command = bindings[("$mainMod", key)]
+            self.assertEqual(dispatcher, "exec")
+            self.assertIn("jq -e '(.grouped // [] | length) > 0'", command)
+            self.assertIn(f"hyprctl dispatch changegroupactive {cycle}", command)
+            self.assertIn(f"hyprctl dispatch movefocus {direction}", command)
+
     def test_application_shortcut_changes(self):
         config = (ROOT / "hypr/hyprland.conf").read_text(encoding="utf-8")
         keybinds = config.split("# Applications", 1)[1].split("# Screenshots", 1)[0]
