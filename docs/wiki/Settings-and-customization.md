@@ -69,6 +69,10 @@ The Backup page exports settings and `hyprland.conf` to a `.tar.gz` archive and 
 them, optionally restoring the main Hyprland config. Existing files are backed up during
 import. This is a configuration backup, not a backup of all application data, packages or
 the complete desktop. Inspect archives and keep independent backups before restoring.
+Imported settings feed the generated Hyprland files (`qs-settings.conf`,
+`qs-windowrules.conf`) even when `hyprland.conf` is not restored, so import only backups
+you trust. Values containing control characters or braces, and malformed monitor, input,
+device, rule, accent or animation/blur entries, are rejected and nothing is saved.
 
 ## Appearance
 

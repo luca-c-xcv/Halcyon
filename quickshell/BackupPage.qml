@@ -41,7 +41,7 @@ Page {
     }
     SettingRow {
         label: "Also restore hyprland.conf"
-        hint: "Off = keep this machine's Hyprland config. The old files are kept as .bak"
+        hint: "Off = keep this machine's hyprland.conf; settings still regenerate your Hyprland overrides. Only import backups you trust. The old files are kept as .bak"
         Toggle { checked: page.withHypr; onToggled: v => page.withHypr = v }
     }
     SettingRow {

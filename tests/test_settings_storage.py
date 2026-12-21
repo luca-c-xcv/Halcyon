@@ -98,6 +98,24 @@ class SettingsStorageTests(unittest.TestCase):
         self.assertEqual(contents, initial)
         self.assertIn("settings will not be saved", output)
 
+    def test_injected_generated_config_values_are_rejected(self):
+        payloads = [
+            '{"monitors":{"eDP-1":"preferred,auto,1\\nexec = touch /tmp/x"}}',
+            '{"input":{"kb_layout":"us\\nexec = touch /tmp/x"}}',
+            '{"input":{"kb_layout\\nexec":"us"}}',
+            '{"devices":{"mouse":{"sensitivity":"1\\nexec = touch /tmp/x"}}}',
+            '{"ui":{"blur":"true\\nexec = touch /tmp/x"}}',
+            '{"rules":[{"cls":"a\\nexec = touch /tmp/x","mode":"","ws":0,"opacity":1}]}',
+            '{"rules":[{"cls":"a","mode":"float","ws":"1\\nexec = x","opacity":1}]}',
+            '{"accent":"#fff\\nexec = touch /tmp/x"}',
+        ]
+        for initial in payloads:
+            with self.subTest(initial=initial):
+                contents, output, generated, _ = self.run_probe(initial)
+                self.assertEqual(contents, initial)
+                self.assertIn("settings will not be saved", output)
+                self.assertNotIn("exec = touch", generated)
+
     def test_gap_controls_load(self):
         _, output, _, log = self.run_probe(
             None,
