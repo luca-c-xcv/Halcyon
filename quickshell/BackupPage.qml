@@ -8,6 +8,23 @@ Page {
     property bool withHypr: false
     readonly property string script: Quickshell.shellPath("scripts/backup.sh")
 
+    function expandHome(path) {
+        const p = path.trim();
+        const home = Quickshell.env("HOME");
+        if (p === "~") return home;
+        return p.startsWith("~/") ? home + p.slice(1) : p;
+    }
+
+    Connections {
+        target: Conf
+        function onReloadFinished(ok) {
+            if (page.status !== "Imported - applying…") return;
+            page.status = ok ? "Imported and applied"
+                : "Import rejected: " + (Conf.storageError || "unreadable settings")
+                  + ". The previous file was kept as qs-settings.json.bak.*";
+        }
+    }
+
     Cmd {
         id: exporter
         onFinished: text => page.status = text.trim() !== "" ? "Saved: " + text.trim() : "Export failed"
@@ -25,7 +42,7 @@ Page {
     SettingRow {
         label: "Export settings"
         hint: "Creates a .tar.gz with qs-settings.json and your hyprland.conf in the folder below"
-        Btn { label: "Export"; primary: true; onClicked: exporter.run([page.script, "export", folder.text.trim() || Quickshell.env("HOME")]) }
+        Btn { label: "Export"; primary: true; onClicked: exporter.run([page.script, "export", page.expandHome(folder.text) || Quickshell.env("HOME")]) }
     }
     SettingRow {
         label: "Export folder"
@@ -49,7 +66,7 @@ Page {
         Btn {
             label: "Import"
             onClicked: {
-                const cmd = [page.script, "import", file.text.trim()];
+                const cmd = [page.script, "import", page.expandHome(file.text)];
                 if (page.withHypr) cmd.push("--hypr");
                 importer.run(cmd);
             }
