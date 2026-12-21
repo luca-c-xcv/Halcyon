@@ -97,7 +97,7 @@ Scope {
     NotificationServer {
         id: server
         actionsSupported: true
-        bodyMarkupSupported: true
+        bodyMarkupSupported: false
         imageSupported: true
         keepOnReload: false
         onNotification: n => {

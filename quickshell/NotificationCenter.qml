@@ -178,6 +178,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: modelData.summary
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
@@ -188,6 +189,7 @@ PanelWindow {
                             visible: modelData.body !== ""
                             width: parent.width
                             text: modelData.body.replace(/<[^>]*>/g, "")
+                            textFormat: Text.PlainText
                             maximumLineCount: 2
                             wrapMode: Text.Wrap
                             elide: Text.ElideRight
