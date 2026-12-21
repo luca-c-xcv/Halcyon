@@ -8,9 +8,28 @@ different configuration, you must arrange the services you want to use.
 
 The supplied `hyprland.conf` runs `portal-start.sh`, restores the wallpaper through
 `wallpaper.sh`, launches Quickshell through `qs-supervise.sh`, and starts `hypridle`.
-It also starts a Secret Service, the first available configured polkit agent,
+It also starts a Secret Service (see below), the first available configured polkit agent,
 `nm-applet` and `blueman-applet`. These are standalone integrations; a GNOME or KDE
 session is not required.
+
+### Secret Service provider
+
+`scripts/secret-service.sh start` runs at login and starts the provider chosen in
+Settings > Keyring (`secrets.provider` in `qs-settings.json`): `auto`, `gnome-keyring`,
+`kwallet` or `none`. `auto`, the default, uses the first installed of GNOME Keyring and
+KDE Wallet; a provider that is chosen but not installed also falls back to that order;
+`none` starts nothing, for use with a provider you run yourself. The same script writes
+`org.freedesktop.impl.portal.Secret=<provider>` into
+`~/.config/xdg-desktop-portal/hyprland-portals.conf` (removing it for `none`), so apps
+that use the portal, such as Brave, talk to the same store as apps that use libsecret
+directly. Without that line the portal may choose a different store than the one that
+owns `org.freedesktop.secrets`.
+
+Changes apply at the next login. Secrets already saved in another provider are not moved,
+and the other provider is not disabled: a PAM module (`pam_kwallet5`, `pam_gnome_keyring`)
+or D-Bus activation can still start it, so remove the PAM line yourself if you want only one.
+Switching providers leaves apps such as browsers without their old stored keys until you
+migrate them.
 
 The supervisor restarts Quickshell after an abnormal exit. A clean exit ends supervision;
 more than five crashes within 60 seconds causes it to stop and report the problem rather

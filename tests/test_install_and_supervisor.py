@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import os
 from pathlib import Path
 import signal
@@ -353,6 +354,64 @@ class IsolatedTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Could not import", result.stdout)
         self.assertIn("halcyon-portal", Path(self.env["EVENT_LOG"]).read_text())
+    def secret_setup(self, provider, installed):
+        for name in ("awk", "mktemp", "cat", "rm", "jq"):
+            (self.bin / name).symlink_to(shutil.which(name))
+        for name in installed:
+            self.stub(name, 'echo "${0##*/} $*" >> "$SECRET_LOG"')
+        self.env["SECRET_LOG"] = str(self.base / "secret-log")
+        self.env["XDG_CONFIG_HOME"] = str(self.base / "config")
+        self.env["HALCYON_PORTALS_DIR"] = str(self.base / "portals")
+        hypr = self.base / "config" / "hypr"
+        hypr.mkdir(parents=True)
+        (hypr / "qs-settings.json").write_text(json.dumps({"secrets": {"provider": provider}}))
+        portals = self.base / "portals"
+        portals.mkdir()
+        for name in ("gnome-keyring", "kwallet"):
+            (portals / (name + ".portal")).write_text("[portal]\n")
+        portal_dir = self.base / "config" / "xdg-desktop-portal"
+        portal_dir.mkdir()
+        portal_conf = portal_dir / "hyprland-portals.conf"
+        portal_conf.write_text(
+            "[preferred]\ndefault=gtk\norg.freedesktop.impl.portal.Secret=old\n"
+            "org.freedesktop.impl.portal.Screenshot=hyprland\n")
+        return portal_conf
+
+    def test_secret_service_starts_chosen_provider_and_routes_portal(self):
+        portal_conf = self.secret_setup("kwallet", ["gnome-keyring-daemon", "ksecretd", "gdbus"])
+        self.stub("gdbus", "exit 1")
+        result = self.run_script(ROOT / "quickshell/scripts/secret-service.sh", "start")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(
+            portal_conf.read_text(),
+            "[preferred]\norg.freedesktop.impl.portal.Secret=kwallet\ndefault=gtk\n"
+            "org.freedesktop.impl.portal.Screenshot=hyprland\n")
+        for _ in range(100):
+            log = Path(self.env["SECRET_LOG"])
+            if log.exists() and log.read_text():
+                break
+            time.sleep(0.01)
+        self.assertEqual(Path(self.env["SECRET_LOG"]).read_text().strip(), "ksecretd")
+
+    def test_secret_service_auto_picks_first_installed(self):
+        portal_conf = self.secret_setup("auto", ["ksecretd"])
+        result = self.run_script(ROOT / "quickshell/scripts/secret-service.sh", "resolve")
+        self.assertEqual(result.stdout.strip(), "kwallet")
+        listed = self.run_script(ROOT / "quickshell/scripts/secret-service.sh", "list")
+        self.assertEqual(listed.stdout, "kwallet\tKDE Wallet\n")
+        self.assertIn("Secret=old", portal_conf.read_text())
+
+    def test_secret_service_none_starts_nothing_and_clears_portal_choice(self):
+        portal_conf = self.secret_setup("none", ["gnome-keyring-daemon"])
+        result = self.run_script(ROOT / "quickshell/scripts/secret-service.sh", "start")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertFalse(Path(self.env["SECRET_LOG"]).exists())
+        self.assertNotIn("Secret", portal_conf.read_text())
+
+    def test_secret_service_falls_back_when_chosen_provider_is_missing(self):
+        self.secret_setup("kwallet", ["gnome-keyring-daemon"])
+        result = self.run_script(ROOT / "quickshell/scripts/secret-service.sh", "resolve")
+        self.assertEqual(result.stdout.strip(), "gnome-keyring")
 
 
 if __name__ == "__main__":
