@@ -149,7 +149,7 @@ install_deps() {
                 playerctl brightnessctl jq imagemagick unzip fontconfig git curl grim python polkit glib2 \
                 wl-clipboard cliphist cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
                 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh sound-theme-freedesktop power-profiles-daemon || return 1
+                libnotify gnome-keyring polkit-gnome seahorse openssh sound-theme-freedesktop power-profiles-daemon || return 1
             have hyprsunset || install_pkgs hyprsunset || warn "hyprsunset not installed (night light)."
             if ! have qs; then
                 if have yay; then run yay -S --needed --noconfirm quickshell || warn "Could not install quickshell with yay."
@@ -164,7 +164,7 @@ install_deps() {
                 brightnessctl jq ImageMagick unzip fontconfig git curl grim python3 polkit glib2 pulseaudio-utils \
                 wl-clipboard cups system-config-printer udisks2 xdg-utils xdg-desktop-portal \
                 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify gnome-keyring polkit-gnome seahorse wayvnc openssh-server sound-theme-freedesktop power-profiles-daemon || return 1
+                libnotify gnome-keyring polkit-gnome seahorse openssh-server sound-theme-freedesktop power-profiles-daemon || return 1
             for p in cliphist hyprsunset; do
                 have "$p" || install_pkgs "$p" || warn "$p could not be installed (install it manually)."
             done
@@ -179,7 +179,7 @@ install_deps() {
                 pavucontrol wofi swaybg flameshot playerctl brightnessctl jq imagemagick \
                 unzip fontconfig git curl grim python3 pkexec libglib2.0-bin pulseaudio-utils wl-clipboard cups system-config-printer udisks2 xdg-utils \
                 xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-                libnotify-bin gnome-keyring libpam-gnome-keyring seahorse wayvnc openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon || return 1
+                libnotify-bin gnome-keyring libpam-gnome-keyring seahorse openssh-server hyprpolkitagent sound-theme-freedesktop power-profiles-daemon || return 1
             have hypridle || install_pkgs hypridle \
                 || { warn "hypridle could not be installed; install it manually and re-run."; return 1; }
             have hyprlock || install_pkgs hyprlock \
