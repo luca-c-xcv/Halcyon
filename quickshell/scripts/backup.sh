@@ -3,6 +3,8 @@
 #   backup.sh export [DIR]            writes DIR/halcyon-backup-<date>.tar.gz (default DIR: $HOME); prints its path
 #   backup.sh import FILE [--hypr]    restores qs-settings.json (and hyprland.conf with --hypr); old files get a .bak
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+# Archives hold personal settings: keep them readable by the owner only.
+umask 077
 
 case "$1" in
 export)
