@@ -33,7 +33,7 @@ without options. The remaining operations are opt-in:
 |---|---|
 | `--all` | Select dependencies, Quickshell build if needed, font, wallpaper, Strata, Hyprland configuration and conflicting-service handling. |
 | `--deps` | Install packages through the detected package manager. |
-| `--build-quickshell` | Build and install Quickshell if `qs` is missing. |
+| `--build-quickshell` | Build and install Quickshell if `qs` is missing. Builds the release tag `v0.3.2`; set `QUICKSHELL_REF` to use another tag or branch. |
 | `--font` | Install SauceCodePro Nerd Font under `~/.local/share/fonts`. |
 | `--wallpaper` | Generate a default wallpaper if it is missing and ImageMagick is available. |
 | `--strata` | Run the upstream Strata installer if necessary and set the folder handler. |
