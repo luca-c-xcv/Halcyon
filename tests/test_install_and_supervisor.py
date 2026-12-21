@@ -113,6 +113,26 @@ class IsolatedTest(unittest.TestCase):
         self.assertIn("desktop entry is missing", result.stdout)
         self.assertFalse(Path(self.env["MIME_LOG"]).exists())
 
+    def test_dry_run_uses_pinned_download_urls(self):
+        result = self.run_script(ROOT / "install.sh", "--font", "--strata", "--dry-run", "--yes")
+        self.assertIn("nerd-fonts/releases/download/v3.5.1/SourceCodePro.zip", result.stdout)
+        self.assertIn("lgse/strata/v1.5.0/install.sh", result.stdout)
+        self.assertNotIn("/latest/", result.stdout)
+        self.assertNotIn("/strata/main/", result.stdout)
+
+    def test_download_with_wrong_checksum_is_rejected(self):
+        for name in ("sha256sum", "cut", "basename", "rm", "mktemp"):
+            (self.bin / name).symlink_to(shutil.which(name))
+        self.stub("curl", 'echo tampered > "$3"')
+        self.stub("unzip", "exit 0")
+        self.stub("bash", "echo STRATA-RAN")
+        for option in ("--font", "--strata"):
+            result = self.run_script(ROOT / "install.sh", option, "--yes")
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Checksum mismatch", result.stdout)
+            self.assertNotIn("STRATA-RAN", result.stdout)
+            self.assertFalse((self.home / ".local/share/fonts").exists())
+
     def test_missing_hyprland_package_stops_install(self):
         self.stub("apt-get", "exit 0")
         self.stub(
