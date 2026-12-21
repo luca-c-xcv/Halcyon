@@ -54,6 +54,14 @@ package repositories; Fedora uses a COPR; on apt systems it can build from sourc
 package installation can fail when packages are unavailable in your release. Read the
 reported failure rather than assuming a partial installation is complete.
 
+Optional steps (dependencies, Quickshell build, font, wallpaper, Strata, service handling)
+do not stop the installer when they fail: the remaining steps and the Quickshell and
+portal configuration are still installed, and the installer lists the incomplete steps at
+the end and exits with a non-zero status. Declining the `sudo` prompt skips the dependency
+step and the Quickshell build, and is reported as skipped rather than failed. Failing to
+install Hyprland itself, or refusing to overwrite an existing backup, still aborts
+immediately.
+
 ## Dependencies and optional features
 
 At minimum, expect Hyprland, Quickshell (`qs`), hypridle, swaybg, PipeWire/WirePlumber,
