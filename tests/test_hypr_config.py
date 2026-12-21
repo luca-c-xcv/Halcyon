@@ -56,7 +56,24 @@ class HyprConfigTests(unittest.TestCase):
             result = subprocess.run(
                 ["/bin/sh", "-c", command.replace("$terminal", shlex.quote(str(terminal)))],
                 capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout.splitlines(), ["-e", "vim"])
+            self.assertEqual(result.stdout.splitlines()[:3], ["-e", "sh", "-c"])
+            runner = Path(tmp) / "run-terminal"
+            runner.write_text('#!/bin/sh\nshift\nexec "$@"\n', encoding="utf-8")
+            runner.chmod(0o755)
+            for editor, expected in ((None, "vi"), ("my-editor", "my-editor")):
+                editor_path = Path(tmp) / "bin"
+                editor_path.mkdir(exist_ok=True)
+                for name in ("vi", "my-editor"):
+                    script = editor_path / name
+                    script.write_text(f"#!/bin/sh\necho {name}\n", encoding="utf-8")
+                    script.chmod(0o755)
+                env = {"PATH": f"{editor_path}:/usr/bin:/bin"}
+                if editor:
+                    env["EDITOR"] = editor
+                result = subprocess.run(
+                    ["/bin/sh", "-c", command.replace("$terminal", shlex.quote(str(runner)))],
+                    capture_output=True, text=True, check=True, env=env)
+                self.assertEqual(result.stdout.strip(), expected)
 
     def test_i3_workspace_and_gap_shortcuts(self):
         config = (ROOT / "hypr/hyprland.conf").read_text(encoding="utf-8")
