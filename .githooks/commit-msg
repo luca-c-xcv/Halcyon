@@ -9,8 +9,9 @@ if [ "${#subject}" -gt 50 ]; then
     exit 1
 fi
 
-if ! printf '%s\n' "$subject" | grep -Eq '^[a-z][a-z0-9-]*: .+'; then
-    echo "Commit subject must use '<type>: <summary>'." >&2
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|chore|test|refactor|perf|build|ci|style|revert): .+'; then
+    echo "Commit type must be one of: feat, fix, docs, chore, test, refactor, perf," >&2
+    echo "build, ci, style, revert. Use '<type>: <summary>'." >&2
     exit 1
 fi
 
