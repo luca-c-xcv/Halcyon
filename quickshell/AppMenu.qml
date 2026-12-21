@@ -101,6 +101,7 @@ PanelWindow {
                 leftPadding: 4
                 bottomPadding: 4
                 text: menu.toplevel ? menu.toplevel.title : ""
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize - 1

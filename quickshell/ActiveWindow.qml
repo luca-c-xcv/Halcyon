@@ -6,6 +6,7 @@ Text {
     readonly property string title: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
 
     text: title !== "" ? title : "Home"
+    textFormat: Text.PlainText
     elide: Text.ElideRight
     width: Math.min(implicitWidth, 480)
     font.family: Theme.font

@@ -63,6 +63,7 @@ PanelWindow {
             Text {
                 width: parent.width
                 text: strip.title
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize - 1

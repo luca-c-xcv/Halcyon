@@ -206,6 +206,7 @@ PanelWindow {
                                                 visible: body.height > 44
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: slot.toplevel.title
+                                                textFormat: Text.PlainText
                                                 elide: Text.ElideRight
                                                 font.family: Theme.font
                                                 font.pixelSize: Theme.fontSize - 3
@@ -289,6 +290,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: row.modelData.title !== "" ? row.modelData.title : ov.appClass(row.modelData)
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
@@ -297,6 +299,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: ov.appClass(row.modelData)
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize - 3
