@@ -85,6 +85,16 @@ class SettingsStorageTests(unittest.TestCase):
         self.assertTrue(ui["original"])
         self.assertTrue(ui["probe"])
 
+    def test_workspace_filter_defaults_off_and_is_persisted(self):
+        contents, output, _, _ = self.run_probe(
+            '{"bar":{"wsStyle":"dots"}}',
+            'console.log("WS_OWN_DEFAULT", Conf.bar.wsOwnOnly); '
+            'Conf.setSection("bar", "wsOwnOnly", true);')
+        self.assertIn("WS_OWN_DEFAULT false", output)
+        bar = json.loads(contents)["bar"]
+        self.assertTrue(bar["wsOwnOnly"])
+        self.assertEqual(bar["wsStyle"], "dots")
+
     def test_gap_settings_are_persisted_and_generated(self):
         contents, _, generated, log = self.run_probe(
             '{"gaps":{"out":8}}', 'Conf.setGap("in", 12);')

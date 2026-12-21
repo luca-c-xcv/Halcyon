@@ -208,7 +208,7 @@ PanelWindow {
                 onClicked: bar.launcherRequested()
                 onRightClicked: bar.dashboardToggled()
             }
-            Workspaces { monitorName: bar.secondary && bar.screen ? bar.screen.name : ""; onMenuRequested: (t, x) => bar.appMenuRequested(t, x) }
+            Workspaces { monitorName: (bar.secondary || Conf.bar.wsOwnOnly === true) && bar.screen ? bar.screen.name : ""; onMenuRequested: (t, x) => bar.appMenuRequested(t, x) }
         }
 
         Pill {

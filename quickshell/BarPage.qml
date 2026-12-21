@@ -42,6 +42,11 @@ Page {
         }
     }
     SettingRow {
+        label: "Only this screen's workspaces"
+        hint: "The primary bar lists only the workspaces on its own monitor. Bars on other screens always do"
+        Toggle { checked: Conf.bar.wsOwnOnly === true; onToggled: v => Conf.setSection("bar", "wsOwnOnly", v) }
+    }
+    SettingRow {
         label: "Icon size"
         hint: "Size of icons and text in the bar (also grows the bar height)"
         Slider {
@@ -196,6 +201,7 @@ Page {
                 Conf.setSection("bar", "shape", "islands");
                 Conf.setSection("bar", "position", "top");
                 Conf.setSection("bar", "wsStyle", "icons");
+                Conf.setSection("bar", "wsOwnOnly", false);
                 Conf.setSection("bar", "iconSize", 0);
                 Conf.setSection("bar", "margin", 8);
                 Conf.setSection("bar", "radius", 12);
