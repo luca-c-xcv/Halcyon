@@ -20,7 +20,7 @@ Page {
 
     SettingRow {
         label: "Change wallpaper automatically"
-        hint: "Rotates through the images in your Pictures folders"
+        hint: "Rotates through the images in your Pictures/Wallpapers folder"
         Toggle { checked: Conf.slideshow.enabled === true; onToggled: v => Conf.setSection("slideshow", "enabled", v) }
     }
     SettingRow {

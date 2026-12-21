@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-// Grid of wallpapers found in the Pictures and Hyprland wallpaper directories.
+// Grid of wallpapers found in Pictures/Wallpapers and the Hyprland wallpaper directory.
 Item {
     id: root
     signal picked(string path)
@@ -13,7 +13,7 @@ Item {
         const home = Quickshell.env("HOME");
         finder.run(["sh", "-c",
             'p=$(xdg-user-dir PICTURES 2>/dev/null); '
-            + 'find "$1/Pictures" "$1/pictures" "$p" "$2/wallpapers" -maxdepth 3 -type f '
+            + 'find "$1/Pictures/Wallpapers" "$1/pictures/Wallpapers" "$p/Wallpapers" "$2/wallpapers" -maxdepth 3 -type f '
             + '\\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" -o -iname "*.bmp" -o -iname "*.avif" \\) 2>/dev/null | sort -u',
             "sh", home, Conf.dir]);
         currentReader.run([Quickshell.shellPath("scripts/wallpaper.sh"), "current"]);

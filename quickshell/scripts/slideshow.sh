@@ -5,7 +5,7 @@ mode="${1:-shuffle}"
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 cur="$(cat "$cfg/wallpaper" 2>/dev/null)"
 p="$(xdg-user-dir PICTURES 2>/dev/null)"
-list="$(find "$HOME/Pictures" "$HOME/pictures" "$p" "$cfg/wallpapers" -maxdepth 3 -type f \
+list="$(find "$HOME/Pictures/Wallpapers" "$HOME/pictures/Wallpapers" "$p/Wallpapers" "$cfg/wallpapers" -maxdepth 3 -type f \
     \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.avif' \) \
     2>/dev/null | sort -u)"
 [ -n "$list" ] || exit 1
