@@ -231,8 +231,8 @@ Singleton {
             muted: {},
             favorites: [],
             recents: [],
-            // primary (screen name, "" = first), secondary (show bars on other screens), order2/hidden2 (their layout), autoColor; shape (islands|single|docked), position (top|bottom), wsStyle, iconSize (0 = default); order / hidden / showDate (short date next to the clock), trayHidden (tray app ids never shown), overflow (ids shown in the "more" dropdown panel): right-side layout; compact, autoHide, margin (px), radius (px), opacity (0-1)
-            bar: { order: defaultOrder(), hidden: [], overflow: [], order2: defaultOrder(), hidden2: secondaryHidden(), overflow2: [], trayHidden: [], showDate: true, clock24: true, clockSeconds: false, dateFormat: "ddd d MMM", primary: "", secondary: true, autoColor: false, shape: "islands", position: "top", wsStyle: "icons", iconSize: 0, compact: false, autoHide: false, margin: 8, radius: 12, opacity: 0.95 },
+            // primary (screen name, "" = first), secondary (show bars on other screens), order2/hidden2 (their layout), autoColor; shape (islands|single|docked), position (top|bottom), wsStyle, wsOwnOnly (primary bar lists only its own monitor's workspaces), iconSize (0 = default); order / hidden / showDate (short date next to the clock), trayHidden (tray app ids never shown), overflow (ids shown in the "more" dropdown panel): right-side layout; compact, autoHide, margin (px), radius (px), opacity (0-1)
+            bar: { order: defaultOrder(), hidden: [], overflow: [], order2: defaultOrder(), hidden2: secondaryHidden(), overflow2: [], trayHidden: [], showDate: true, clock24: true, clockSeconds: false, dateFormat: "ddd d MMM", primary: "", secondary: true, autoColor: false, shape: "islands", position: "top", wsStyle: "icons", wsOwnOnly: false, iconSize: 0, compact: false, autoHide: false, margin: 8, radius: 12, opacity: 0.95 },
             // sound; quiet hours (from/to as "HH:MM"); rules: app -> "normal" | "silent" | "priority" | "quiet"
             notif: { sound: true, schedule: false, from: "22:00", to: "07:00", rules: {} },
             slideshow: { enabled: false, minutes: 30, shuffle: true },

@@ -180,7 +180,8 @@ across restarts and can be cleared. Clipboard history requires `cliphist` and
 ## Customizing the bar
 
 Settings → Bar controls position, shape, opacity, compact mode, auto-hide, workspace
-presentation and layout. Items can be reordered, hidden or moved into a More panel.
+presentation and layout. "Only this screen's workspaces" limits the primary bar to the
+workspaces on its own monitor; bars on other screens always do this. Items can be reordered, hidden or moved into a More panel.
 Choose a primary screen and configure a separate layout for other screens, or hide
 secondary bars. Quick-settings tiles have their own editor in Appearance.
 
