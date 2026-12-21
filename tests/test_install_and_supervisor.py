@@ -228,6 +228,44 @@ class IsolatedTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertTrue(Path(self.env["COUNT_FILE"]).exists())
 
+    def test_supervisor_locks_again_after_crash_while_locked(self):
+        runtime = self.base / "runtime"
+        runtime.mkdir()
+        self.env["XDG_RUNTIME_DIR"] = str(runtime)
+        self.env["COUNT_FILE"] = str(self.base / "count")
+        self.env["LOCK_LOG"] = str(self.base / "lock")
+        self.stub("sleep", "exit 0")
+        self.stub(
+            "qs",
+            'if [ "$1" = ipc ]; then echo "$*" >> "$LOCK_LOG"; exit 0; fi\n'
+            'if [ -e "$COUNT_FILE" ]; then\n'
+            '  i=0; while [ ! -e "$LOCK_LOG" ] && [ "$i" -lt 200000 ]; do i=$((i + 1)); done\n'
+            '  exit 0\nfi\n'
+            ': > "$COUNT_FILE"\nexit 1',
+        )
+        state = ROOT / "quickshell/scripts/lock-state.sh"
+        subprocess.run([str(state), "set"], env=self.env, check=True)
+        result = self.run_script(ROOT / "quickshell/scripts/qs-supervise.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("ipc call lock lock", Path(self.env["LOCK_LOG"]).read_text())
+
+    def test_supervisor_does_not_lock_after_crash_while_unlocked(self):
+        runtime = self.base / "runtime"
+        runtime.mkdir()
+        self.env["XDG_RUNTIME_DIR"] = str(runtime)
+        self.env["COUNT_FILE"] = str(self.base / "count")
+        self.env["LOCK_LOG"] = str(self.base / "lock")
+        self.stub("sleep", "exit 0")
+        self.stub(
+            "qs",
+            'if [ "$1" = ipc ]; then echo "$*" >> "$LOCK_LOG"; exit 0; fi\n'
+            'if [ -e "$COUNT_FILE" ]; then exit 0; fi\n'
+            ': > "$COUNT_FILE"\nexit 1',
+        )
+        result = self.run_script(ROOT / "quickshell/scripts/qs-supervise.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertFalse(Path(self.env["LOCK_LOG"]).exists())
+
     def test_supervisor_limits_crash_loop(self):
         self.env["NOTICE_FILE"] = str(self.base / "notice")
         self.env["EVENT_LOG"] = str(self.base / "events")

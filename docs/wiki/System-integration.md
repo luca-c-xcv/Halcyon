@@ -14,7 +14,12 @@ session is not required.
 
 The supervisor restarts Quickshell after an abnormal exit. A clean exit ends supervision;
 more than five crashes within 60 seconds causes it to stop and report the problem rather
-than restart forever. See [Troubleshooting](https://github.com/luca-c-xcv/Halcyon/wiki/Troubleshooting) for logs.
+than restart forever. If Quickshell crashed while the screen was locked, the compositor
+keeps its crash screen (`allow_session_lock_restore` lets a new lock client take over), so
+the supervisor asks the restarted Quickshell to lock again, retrying for about 20 seconds.
+`Lock.qml` records the locked state in `$XDG_RUNTIME_DIR/halcyon-locked` through
+`scripts/lock-state.sh`; the marker is removed on unlock and at logout. If the lock cannot
+be restored, run `qs ipc call lock lock` or `hyprlock`. See [Troubleshooting](https://github.com/luca-c-xcv/Halcyon/wiki/Troubleshooting) for logs.
 
 ## Networking, Bluetooth and audio
 

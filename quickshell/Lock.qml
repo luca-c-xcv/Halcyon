@@ -20,6 +20,7 @@ Scope {
     // True once the compositor confirmed that every screen is covered.
     readonly property bool secure: sessionLock.secure
     onLockedChanged: {
+        Quickshell.execDetached([Quickshell.shellPath("scripts/lock-state.sh"), locked ? "set" : "clear"]);
         if (!locked) {
             fingerprintArmed = false;
             passwordArmed = false;
