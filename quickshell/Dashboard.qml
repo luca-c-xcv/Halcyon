@@ -235,6 +235,7 @@ PanelWindow {
                             required property var modelData
                             width: parent.width
                             text: modelData.appName + ": " + modelData.summary
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontSize - 1
                         }

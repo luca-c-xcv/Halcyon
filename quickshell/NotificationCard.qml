@@ -102,6 +102,7 @@ Rectangle {
                     width: parent.width - 20
                     text: (card.showApp ? card.n.appName : "")
                         + (card.hub ? (card.showApp ? "  ·  " : "") + Ui.relative(card.hub.timeOf(card.n)) : "")
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize - 2
@@ -122,6 +123,7 @@ Rectangle {
             Text {
                 width: parent.width
                 text: card.n.summary
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize
@@ -133,7 +135,7 @@ Rectangle {
                 visible: text !== ""
                 width: parent.width
                 text: card.n.body
-                textFormat: Text.StyledText
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: 6
                 elide: Text.ElideRight
