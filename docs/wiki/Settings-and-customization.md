@@ -13,7 +13,7 @@ and are persisted, but some actions require external tools or authorization.
 | Keyboard | Layouts, variants, XKB options, repeat and NumLock. |
 | Sound, Network, Bluetooth | Devices, audio and network connectivity. Wi-Fi authentication uses NetworkManager. |
 | Power and idle | Profiles, idle timers, lid and power-button behavior, battery actions and brightness limits. |
-| Keyring | Secret Service status, lock/unlock and saved items; Seahorse opens as the external manager. |
+| Keyring | Default Secret Service provider, its status, lock/unlock and saved items; Seahorse opens as the external manager. |
 | Appearance | Theme, accent, fonts, shadows, quick-settings tiles, lock-screen options and developer mode. |
 | Wallpaper | Wallpaper selection, slideshow and optional wallpaper-derived accent. Images are read only from `~/Pictures/Wallpapers` (or `Wallpapers` inside your XDG pictures folder) and the Hyprland `wallpapers` folder, not from other folders in Pictures. |
 | Widgets and effects | Weather, statistics, media, default window gaps and desktop effects. |

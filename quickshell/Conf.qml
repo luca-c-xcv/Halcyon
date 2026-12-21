@@ -35,6 +35,7 @@ Singleton {
     readonly property real activeOpacity: data.activeOpacity
     readonly property real inactiveOpacity: data.inactiveOpacity
     readonly property var slideshow: data.slideshow
+    readonly property var secrets: data.secrets
 
     property var data: defaults()
 
@@ -236,6 +237,8 @@ Singleton {
             // sound; quiet hours (from/to as "HH:MM"); rules: app -> "normal" | "silent" | "priority" | "quiet"
             notif: { sound: true, schedule: false, from: "22:00", to: "07:00", rules: {} },
             slideshow: { enabled: false, minutes: 30, shuffle: true },
+            // Secret Service started at login (scripts/secret-service.sh): auto | gnome-keyring | kwallet | none
+            secrets: { provider: "auto" },
             quick: { order: quickDefaultOrder(), hidden: [] },
             // per-app window rules: { cls, mode: "" | "float" | "tile", ws (0 = none), silent, pin, center, opacity (1 = none) }
             rules: [],
@@ -589,6 +592,7 @@ Singleton {
                 bar: Object.assign(d.bar, loaded.bar || {}),
                 notif: Object.assign(d.notif, loaded.notif || {}),
                 slideshow: Object.assign(d.slideshow, loaded.slideshow || {}),
+                secrets: Object.assign(d.secrets, loaded.secrets || {}),
                 quick: Object.assign(d.quick, loaded.quick || {}),
                 rules: loaded.rules || d.rules,
                 power: Object.assign(d.power, loaded.power || {})
