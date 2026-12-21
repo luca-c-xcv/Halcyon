@@ -28,6 +28,8 @@ do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0 do_strata=0 repl
 dry=0 assume_yes=0
 # Optional steps are isolated by run_step: they report failures without stopping the config install.
 fatal_status=70 skip_status=75 no_sudo=0 failed_steps="" skipped_steps=""
+# Latest Quickshell release built by --build-quickshell; override with QUICKSHELL_REF.
+quickshell_ref="${QUICKSHELL_REF:-v0.3.2}"
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
@@ -231,7 +233,7 @@ build_quickshell() {
     esac
     local tmp
     tmp="$(temp_dir)"
-    run git clone --depth 1 https://github.com/quickshell-mirror/quickshell.git "$tmp/quickshell"
+    run git clone --depth 1 --branch "$quickshell_ref" https://github.com/quickshell-mirror/quickshell.git "$tmp/quickshell"
     run cmake -GNinja -B "$tmp/quickshell/build" -S "$tmp/quickshell" \
         -DCMAKE_BUILD_TYPE=Release -DCRASH_REPORTER=OFF -DCRASH_HANDLER=OFF
     run cmake --build "$tmp/quickshell/build"
