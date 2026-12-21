@@ -125,6 +125,17 @@ class IsolatedTest(unittest.TestCase):
         self.assertNotIn("Installing Quickshell config", result.stdout)
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_backup_archive_is_private(self):
+        config = self.base / "config" / "hypr"
+        config.mkdir(parents=True)
+        (config / "qs-settings.json").write_text("{}")
+        env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME=str(self.base / "config"))
+        result = subprocess.run(
+            ["/bin/sh", str(ROOT / "quickshell/scripts/backup.sh"), "export", str(self.home)],
+            env=env, text=True, capture_output=True, timeout=15, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(Path(result.stdout.strip()).stat().st_mode & 0o777, 0o600)
+
     def test_existing_configs_are_preserved_unless_replacement_requested(self):
         config = self.home / ".config"
         shell = config / "quickshell"
