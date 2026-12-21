@@ -216,6 +216,30 @@ class IsolatedTest(unittest.TestCase):
         self.assertEqual((shell / "custom").read_text(), "current")
         self.assertEqual((backup / "custom").read_text(), "previous")
 
+    def test_slideshow_only_uses_pictures_wallpapers_folder(self):
+        for name in ("find", "sort", "wc", "awk", "head", "cat"):
+            (self.bin / name).symlink_to(shutil.which(name))
+        self.stub("xdg-user-dir", 'echo "$HOME/Pictures"')
+        pictures = self.home / "Pictures"
+        for relative in ("Wallpapers/a.png", "Screenshots/shot.png", "Other/b.jpg", "c.png"):
+            path = pictures / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("")
+        (pictures / "Wallpapers/d.jpg").write_text("")
+        seen = set()
+        current = ""
+        for _ in range(3):
+            (self.home / ".config/hypr").mkdir(parents=True, exist_ok=True)
+            (self.home / ".config/hypr/wallpaper").write_text(current)
+            result = self.run_script(ROOT / "quickshell/scripts/slideshow.sh", "order")
+            self.assertEqual(result.returncode, 0, result.stdout)
+            current = result.stdout.strip()
+            seen.add(current)
+        self.assertEqual(
+            seen,
+            {str(pictures / "Wallpapers/a.png"), str(pictures / "Wallpapers/d.jpg")},
+        )
+
     def test_supervisor_restarts_and_stops_after_clean_exit(self):
         self.env["COUNT_FILE"] = str(self.base / "count")
         self.stub("sleep", "exit 0")

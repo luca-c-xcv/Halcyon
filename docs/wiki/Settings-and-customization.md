@@ -15,7 +15,7 @@ and are persisted, but some actions require external tools or authorization.
 | Power and idle | Profiles, idle timers, lid and power-button behavior, battery actions and brightness limits. |
 | Keyring | Secret Service status, lock/unlock and saved items; Seahorse opens as the external manager. |
 | Appearance | Theme, accent, fonts, shadows, quick-settings tiles, lock-screen options and developer mode. |
-| Wallpaper | Wallpaper selection, slideshow and optional wallpaper-derived accent. |
+| Wallpaper | Wallpaper selection, slideshow and optional wallpaper-derived accent. Images are read only from `~/Pictures/Wallpapers` (or `Wallpapers` inside your XDG pictures folder) and the Hyprland `wallpapers` folder, not from other folders in Pictures. |
 | Widgets and effects | Weather, statistics, media, default window gaps and desktop effects. |
 | Bar | Screen selection, layouts, position, appearance, overflow, tray visibility and auto-hide. |
 | Notifications | Sounds, quiet hours and per-application notification rules. |
