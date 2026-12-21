@@ -74,17 +74,19 @@ awake control uses a Wayland idle inhibitor and does not change your permanent i
 
 ## Remote desktop and privacy
 
-The bundled Hyprland config starts `wayvnc` bound to `127.0.0.1:5900` if available. It
-is therefore reachable from the local machine while the session is running. To access it
-from a trusted remote machine, configure SSH on the desktop and use a tunnel:
+The bundled Hyprland config does **not** start a remote desktop service, and the installer
+does not install `wayvnc`. `wayvnc` runs without authentication unless you configure it, so
+anything that can reach its port can view and control your screen, including other local
+users, even when it is bound to `127.0.0.1`. To use it, install `wayvnc`, set a password
+or TLS in `~/.config/wayvnc/config`, and add `exec-once = wayvnc 127.0.0.1 5900` to your
+Hyprland config (a commented line is included in `hypr/hyprland.conf`). To reach it from
+a trusted remote machine, configure SSH on the desktop and use a tunnel:
 
 ```bash
 ssh -L 5900:localhost:5900 user@desktop
 ```
 
-Connect the VNC client on the remote machine to `localhost:5900`. Local-only binding does
-not prevent other local users from accessing the service; review your VNC and SSH security
-configuration. Remove or disable the `wayvnc` autostart if you do not need it.
+Connect the VNC client on the remote machine to `localhost:5900`.
 
 Weather requests use wttr.in and require network access. Notification history and clipboard
 history can contain private information; consider this before sharing configuration,

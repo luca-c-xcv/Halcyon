@@ -72,11 +72,11 @@ class IsolatedTest(unittest.TestCase):
             "sudo",
             'echo "$*" >> "$PACKAGE_LOG"\n'
             'case "$*" in *"install -y network-manager "*) exit 1 ;; '
-            '*"install -y wayvnc") exit 1 ;; esac\nexit 0',
+            '*"install -y seahorse") exit 1 ;; esac\nexit 0',
         )
         result = self.run_script(ROOT / "install.sh", "--deps", "--yes")
         self.assertNotEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Could not install package 'wayvnc'", result.stdout)
+        self.assertIn("Could not install package 'seahorse'", result.stdout)
         self.assertIn("install -y network-manager\n", Path(self.env["PACKAGE_LOG"]).read_text())
         self.assertIn("Incomplete steps: dependencies", result.stdout)
         self.assertIn("Installing Quickshell config", result.stdout)
