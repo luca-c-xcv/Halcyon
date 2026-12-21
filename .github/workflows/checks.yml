@@ -42,9 +42,9 @@ jobs:
       - name: Install Quickshell
         run: pacman -Syu --noconfirm quickshell python
       - name: Settings and Quickshell tests
-        env:
-          QT_QPA_PLATFORM: offscreen
-          QT_QUICK_BACKEND: software
+        # The installer refuses to run as root, so run the suite as an unprivileged user
         run: |
           command -v qs
-          python3 -m unittest discover -s tests -v
+          useradd --create-home tester
+          chown -R tester .
+          su tester -c 'QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 -m unittest discover -s tests -v'
