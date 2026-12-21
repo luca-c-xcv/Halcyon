@@ -48,7 +48,8 @@ Restart the browser or meeting application after fixing portal setup.
 configuration (`pam_unix`); optional fingerprint authentication requires `fprintd`, the
 `pam_fprintd` module, an enrolled fingerprint and the option enabled in Appearance.
 Password authentication remains available. The included `hypridle.conf` invokes
-`qs ipc call lock lock` and falls back to `hyprlock` if the IPC command fails.
+`qs ipc call lock lock`, waits for Quickshell to report the lock as secure, and falls back to
+`hyprlock` if the IPC command fails or the lock is not confirmed within two seconds.
 
 The bundled idle configuration requests a lock after five minutes, turns displays off
 after six and suspends after 30. Settings can regenerate this file and restart hypridle

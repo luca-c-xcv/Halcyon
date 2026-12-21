@@ -73,7 +73,8 @@ class SettingsStorageTests(unittest.TestCase):
     def test_missing_file_can_be_created(self):
         contents, output, generated, _ = self.run_probe(None)
         self.assertTrue(json.loads(contents)["ui"]["probe"])
-        self.assertIn("lock_cmd = qs ipc call lock lock || hyprlock", output)
+        self.assertIn('lock_cmd = { qs ipc call lock lock && sleep 2 && '
+                      '[ "$(qs ipc call lock secure)" = true ]; } || hyprlock', output)
         self.assertIn("inhibit_sleep = 3", output)
         self.assertNotIn("gaps_in", generated)
         self.assertNotIn("gaps_out", generated)
