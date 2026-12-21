@@ -13,7 +13,7 @@ the listed modifiers apply to every direction.
 | `Super + Ctrl + Space` | Open the launcher in command mode. |
 | `Super + Return` | Open the default terminal. |
 | `Super + Ctrl + Return` | Open Terminator if available, otherwise the default terminal. |
-| `Super + Shift + Return` | Open Vim in the default terminal. |
+| `Super + Shift + Return` | Open `$EDITOR` (falling back to `vi`) in the default terminal. |
 | `Super + B` | Open the default browser. |
 | `Super + N` | Open Strata. |
 | `Super + W` | Open the workspace overview and window list. |
@@ -31,7 +31,9 @@ the listed modifiers apply to every direction.
 | `Super + Alt + I` | Toggle night light. |
 | `Super + I` | Toggle the bar. |
 
-Vim must be installed, and the configured terminal must support `-e` to run it.
+The configured terminal must support `-e`. `EDITOR` must be visible to the Hyprland session,
+for example exported from `~/.profile` or set with `env = EDITOR,nvim` in `hyprland.conf`;
+a variable set only in your interactive shell is not seen, and `vi` is used instead.
 
 ## Session and screenshots
 
