@@ -26,6 +26,8 @@ set -euo pipefail
 
 do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0 do_strata=0 replace_configs=0
 dry=0 assume_yes=0
+# Optional steps are isolated by run_step: they report failures without stopping the config install.
+fatal_status=70 skip_status=75 no_sudo=0 failed_steps="" skipped_steps=""
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
@@ -129,14 +131,14 @@ install_pkgs_safe() {
 install_deps() {
     [ -n "$pm" ] || { warn "No supported package manager (pacman/dnf/apt); install deps manually."; return 1; }
     say "Installing dependencies with $pm"
-    confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return 1; }
+    confirm "Run sudo $pm to install packages?" || { warn "Skipped dependencies."; return 75; }
 
     # The compositor is mandatory: abort here rather than finish with a desktop that cannot start.
     [ "$pm" = apt ] && run sudo apt-get update
     if ! have Hyprland; then
         install_pkgs hyprland || {
             warn "Hyprland could not be installed from your repositories (apt needs Ubuntu 25.10+/Debian testing); install it manually, then re-run."
-            exit 1
+            exit "$fatal_status"
         }
     fi
 
@@ -356,12 +358,43 @@ install_hypr() {
 }
 
 # ---------------------------------------------------------------- main
-[ "$do_deps" = 1 ]    && install_deps
-[ "$do_build" = 1 ]   && build_quickshell
-[ "$do_font" = 1 ]    && install_font
-[ "$do_wall" = 1 ]    && make_wallpaper
-[ "$do_strata" = 1 ]  && install_strata
-[ "$do_disable" = 1 ] && disable_services
+# Runs an optional step in a subshell with errexit on, so its failure is recorded
+# and the remaining steps still run. Status 70 aborts the whole installer; 75 means
+# the user declined.
+run_step() {
+    local name="$1" status=0
+    shift
+    set +e
+    ( set -e; "$@" )
+    status=$?
+    set -e
+    case "$status" in
+        0) ;;
+        "$fatal_status") exit 1 ;;
+        "$skip_status")
+            skipped_steps="$skipped_steps $name"
+            [ "$name" != dependencies ] || no_sudo=1
+            ;;
+        *)
+            warn "Step '$name' did not complete."
+            failed_steps="$failed_steps $name"
+            ;;
+    esac
+}
+
+[ "$do_deps" != 1 ]    || run_step dependencies install_deps
+if [ "$do_build" = 1 ]; then
+    if [ "$no_sudo" = 1 ]; then
+        warn "Skipping the Quickshell build: it needs sudo, which was declined."
+        skipped_steps="$skipped_steps quickshell-build"
+    else
+        run_step quickshell-build build_quickshell
+    fi
+fi
+[ "$do_font" != 1 ]    || run_step font install_font
+[ "$do_wall" != 1 ]    || run_step wallpaper make_wallpaper
+[ "$do_strata" != 1 ]  || run_step strata install_strata
+[ "$do_disable" != 1 ] || run_step services disable_services
 install_config
 install_portal_config
 if [ "$do_hypr" = 1 ]; then
@@ -378,5 +411,12 @@ for cmd in qs hyprctl hypridle nmcli pavucontrol wofi swaybg flameshot pactl pla
 done
 
 echo
+if [ -n "$skipped_steps" ]; then
+    warn "Skipped steps:$skipped_steps"
+fi
+if [ -n "$failed_steps" ]; then
+    warn "Incomplete steps:$failed_steps. Fix the reported errors and re-run the installer."
+    exit 1
+fi
 say "Done. Test with: qs   (QML errors print in the terminal)"
 echo "Then reload Hyprland (SUPER+SHIFT+R) or log out and back in."

@@ -78,7 +78,28 @@ class IsolatedTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("Could not install package 'wayvnc'", result.stdout)
         self.assertIn("install -y network-manager\n", Path(self.env["PACKAGE_LOG"]).read_text())
-        self.assertNotIn("Installing Quickshell config", result.stdout)
+        self.assertIn("Incomplete steps: dependencies", result.stdout)
+        self.assertIn("Installing Quickshell config", result.stdout)
+
+    def test_declined_sudo_prompt_still_installs_config(self):
+        self.stub("apt-get", "exit 0")
+        self.stub("sudo", "exit 99")
+        result = subprocess.run(
+            ["/bin/bash", str(ROOT / "install.sh"), "--deps", "--build-quickshell"],
+            env=self.env, input="n\n", text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Skipped steps: dependencies quickshell-build", result.stdout)
+        self.assertNotIn("Building Quickshell", result.stdout)
+        self.assertTrue((self.home / ".config/quickshell/shell.qml").exists())
+
+    def test_failed_font_download_does_not_skip_config_install(self):
+        self.stub("curl", "exit 22")
+        result = self.run_script(ROOT / "install.sh", "--font")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Incomplete steps: font", result.stdout)
+        self.assertTrue((self.home / ".config/quickshell/shell.qml").exists())
 
     def test_strata_without_desktop_entry_preserves_folder_default(self):
         strata = self.home / ".local/bin"
