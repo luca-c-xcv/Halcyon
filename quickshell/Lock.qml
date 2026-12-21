@@ -17,7 +17,8 @@ Scope {
     property string wallpaper: ""
     property bool fingerprintArmed: false
     property string fingerprintStatus: ""
-
+    // True once the compositor confirmed that every screen is covered.
+    readonly property bool secure: sessionLock.secure
     onLockedChanged: {
         if (!locked) {
             fingerprintArmed = false;
@@ -128,6 +129,7 @@ Scope {
     SystemClock { id: clock; precision: root.seconds ? SystemClock.Seconds : SystemClock.Minutes }
 
     WlSessionLock {
+        id: sessionLock
         locked: root.locked
 
         WlSessionLockSurface {

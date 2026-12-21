@@ -108,6 +108,29 @@ class HyprConfigTests(unittest.TestCase):
             self.assertEqual((root / "lock.log").read_text(), "fallback\n")
         self.assertIn("inhibit_sleep = 3", config)
 
+    def test_lock_falls_back_when_quickshell_lock_is_not_secure(self):
+        config = (ROOT / "hypr/hypridle.conf").read_text(encoding="utf-8")
+        command = next(line.split("=", 1)[1].strip() for line in config.splitlines()
+                       if line.strip().startswith("lock_cmd"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, body in (("qs", 'case "$*" in *secure) echo false ;; esac'),
+                               ("sleep", "exit 0"),
+                               ("hyprlock", 'echo fallback > "$LOG"')):
+                path = root / name
+                path.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+                path.chmod(0o755)
+            env = dict(os.environ, PATH=tmp, LOG=str(root / "lock.log"))
+            result = subprocess.run(["/bin/sh", "-c", command], env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((root / "lock.log").read_text(), "fallback\n")
+            (root / "qs").write_text('#!/bin/sh\ncase "$*" in *secure) echo true ;; esac\n')
+            (root / "lock.log").unlink()
+            result = subprocess.run(["/bin/sh", "-c", command], env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((root / "lock.log").exists())
     def test_quickshell_startup_uses_xdg_config_home(self):
         config = (ROOT / "hypr/hyprland.conf").read_text(encoding="utf-8")
         command = next(line.split("=", 1)[1].strip() for line in config.splitlines()

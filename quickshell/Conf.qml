@@ -399,7 +399,7 @@ Singleton {
     function buildIdle() {
         const m = data.idle;
         let out = "general {\n"
-            + "    lock_cmd = qs ipc call lock lock || hyprlock\n"
+            + "    lock_cmd = { qs ipc call lock lock && sleep 2 && [ \"$(qs ipc call lock secure)\" = true ]; } || hyprlock\n"
             + "    before_sleep_cmd = loginctl lock-session\n"
             + "    after_sleep_cmd = hyprctl dispatch dpms on\n"
             + "    inhibit_sleep = 3\n}\n";

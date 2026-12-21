@@ -241,6 +241,7 @@ ShellRoot {
     IpcHandler {
         target: "lock"
         function lock(): void { locker.lock(); }
+        function secure(): bool { return locker.secure; }
     }
 
     IpcHandler {
