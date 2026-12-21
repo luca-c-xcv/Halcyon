@@ -15,6 +15,8 @@ Singleton {
 
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr"
     property string storageError: ""
+    // Emitted after reloadFromDisk() finishes; ok is false when the file was unreadable or rejected.
+    signal reloadFinished(bool ok)
     readonly property color accent: data.accent
     readonly property var idle: data.idle
     readonly property var ui: data.ui
@@ -459,14 +461,18 @@ Singleton {
         onLoaded: {
             if (!root.reloading) return;
             root.reloading = false;
-            if (root.apply(text())) {
+            const ok = root.apply(text());
+            if (ok) {
                 root.save();
                 idleTimer.restart();
                 Quickshell.execDetached(["sh", "-c", "sleep 1; hyprctl reload"]);
             }
+            root.reloadFinished(ok);
         }
         onLoadFailed: error => {
+            const wasReloading = root.reloading;
             root.reloading = false;
+            if (wasReloading) root.reloadFinished(false);
             if (error !== FileViewError.FileNotFound)
                 root.storageError = "Cannot read settings: " + FileViewError.toString(error);
         }
