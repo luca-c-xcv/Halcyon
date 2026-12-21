@@ -34,9 +34,9 @@ without options. The remaining operations are opt-in:
 | `--all` | Select dependencies, Quickshell build if needed, font, wallpaper, Strata, Hyprland configuration and conflicting-service handling. |
 | `--deps` | Install packages through the detected package manager. |
 | `--build-quickshell` | Build and install Quickshell if `qs` is missing. Builds the release tag `v0.3.2`; set `QUICKSHELL_REF` to use another tag or branch. |
-| `--font` | Install SauceCodePro Nerd Font under `~/.local/share/fonts`. |
+| `--font` | Install SauceCodePro Nerd Font under `~/.local/share/fonts`. Downloads the pinned release `v3.5.1` and checks its SHA-256 sum; set `NERD_FONTS_VERSION` to use another release (no checksum check). |
 | `--wallpaper` | Generate a default wallpaper if it is missing and ImageMagick is available. |
-| `--strata` | Run the upstream Strata installer if necessary and set the folder handler. |
+| `--strata` | Run the upstream Strata installer if necessary and set the folder handler. Uses the installer from the pinned tag `v1.5.0`, verified by SHA-256; set `STRATA_REF` to use another tag or branch (no checksum check). The pinned installer still downloads the latest Strata release itself, which Halcyon cannot pin. |
 | `--with-hypr` | Install missing `hyprland.conf` and `hypridle.conf`, and create generated configuration placeholders. |
 | `--disable-services` | Disable installed user services for swaync, dunst, mako and waybar; warn if conflicting processes are running. |
 | `--replace-configs` | Replace selected existing configurations after moving them to timestamped backups. |

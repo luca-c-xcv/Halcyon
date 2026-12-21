@@ -30,6 +30,13 @@ dry=0 assume_yes=0
 fatal_status=70 skip_status=75 no_sudo=0 failed_steps="" skipped_steps=""
 # Latest Quickshell release built by --build-quickshell; override with QUICKSHELL_REF.
 quickshell_ref="${QUICKSHELL_REF:-v0.3.2}"
+# Downloads are pinned and checked against SHA-256 sums; overriding a pin skips that check.
+nerd_fonts_default=v3.5.1
+nerd_fonts_version="${NERD_FONTS_VERSION:-$nerd_fonts_default}"
+nerd_fonts_sha256=e0000bc77cd77279840d8613e98727548f81f291a571be0be8699c8e3be36fd3
+strata_default=v1.5.0
+strata_ref="${STRATA_REF:-$strata_default}"
+strata_sha256=197389051400abf0acc4202c694961aeaaaafa42ebe002974029990f87ea36a2
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
@@ -61,6 +68,19 @@ say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 run()  { if [ "$dry" = 1 ]; then echo "+ $*"; else "$@"; fi; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# verify_download FILE EXPECTED_SHA256 DEFAULT_REF USED_REF
+verify_download() {
+    [ "$dry" = 1 ] && return 0
+    if [ "$3" != "$4" ]; then
+        warn "Using $4 instead of the pinned $3; the download is not checksum-verified."
+        return 0
+    fi
+    have sha256sum || { warn "sha256sum is missing; cannot verify the download."; return 1; }
+    if [ "$(sha256sum "$1" | cut -d' ' -f1)" != "$2" ]; then
+        warn "Checksum mismatch for $(basename "$1"); refusing to use it."
+        return 1
+    fi
+}
 temp_dir() {
     if [ "$dry" = 1 ]; then
         printf '%s/halcyon-dry-run\n' "${TMPDIR:-/tmp}"
@@ -251,7 +271,9 @@ install_font() {
     local tmp
     tmp="$(temp_dir)"
     run curl -fL -o "$tmp/font.zip" \
-        https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.zip
+        "https://github.com/ryanoasis/nerd-fonts/releases/download/$nerd_fonts_version/SourceCodePro.zip"
+    verify_download "$tmp/font.zip" "$nerd_fonts_sha256" "$nerd_fonts_default" "$nerd_fonts_version" \
+        || { run rm -rf "$tmp"; return 1; }
     run mkdir -p "$HOME/.local/share/fonts/SauceCodePro"
     run unzip -o -q "$tmp/font.zip" -d "$HOME/.local/share/fonts/SauceCodePro"
     run fc-cache -f
@@ -266,7 +288,10 @@ install_strata() {
         say "Installing Strata file manager (upstream installer, https://github.com/lgse/strata)"
         local tmp
         tmp="$(temp_dir)"
-        run curl -fsSL -o "$tmp/strata-install.sh" https://raw.githubusercontent.com/lgse/strata/main/install.sh
+        run curl -fsSL -o "$tmp/strata-install.sh" \
+            "https://raw.githubusercontent.com/lgse/strata/$strata_ref/install.sh"
+        verify_download "$tmp/strata-install.sh" "$strata_sha256" "$strata_default" "$strata_ref" \
+            || { run rm -rf "$tmp"; return 1; }
         # folders + menu entry + "Open file location"; leave the portal file chooser and udiskie alone
         if ! run bash "$tmp/strata-install.sh" --with-desktop-entry --with-folder-association --with-file-manager \
             --without-file-chooser --without-omarchy-keybinds --without-udiskie-unlock \
