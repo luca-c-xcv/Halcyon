@@ -22,11 +22,19 @@ Thanks for your interest. Halcyon is licensed under the [GNU AGPL v3](LICENSE).
 
 ## Local checks
 
-Enable the repository hooks once per clone with `git config core.hooksPath .githooks`.
+Enable the repository hooks and commit signing once per clone:
+
+```bash
+git config core.hooksPath .githooks
+git config commit.gpgsign true
+```
+
 The pre-commit hook runs the CI shell, ShellCheck, installer dry-run, Python test, and
 QML syntax checks. Install `shellcheck` and `qt6-declarative-dev-tools` first.
-The commit-msg hook requires a `<type>: <summary>` subject of at most 50 characters
-and body lines of at most 80 characters.
+The commit-msg hook requires a `<type>: <summary>` subject of at most 50 characters,
+where the type is one of `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, `perf`,
+`build`, `ci`, `style` or `revert`, and body lines of at most 80 characters.
+CI also runs the Quickshell-dependent tests in an Arch container, so they do not skip there.
 
 ## License of contributions
 
