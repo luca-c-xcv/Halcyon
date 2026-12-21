@@ -111,18 +111,18 @@ Page {
                 font.pixelSize: Theme.fontSize - 2
                 color: Theme.text
             }
-
-            Heading { text: "Supervisor and portal diagnostics" }
-            TextEdit {
-                width: parent.width
-                readOnly: true
-                selectByMouse: true
-                wrapMode: TextEdit.WrapAnywhere
-                text: page.diagnostics || "No diagnostics loaded."
-                font.family: "monospace"
-                font.pixelSize: Theme.fontSize - 2
-                color: Theme.text
-            }
         }
+    }
+
+    Heading { text: "Supervisor and portal diagnostics" }
+    TextEdit {
+        width: parent.width
+        readOnly: true
+        selectByMouse: true
+        wrapMode: TextEdit.WrapAnywhere
+        text: page.diagnostics || "No diagnostics loaded."
+        font.family: "monospace"
+        font.pixelSize: Theme.fontSize - 2
+        color: Theme.text
     }
 }
