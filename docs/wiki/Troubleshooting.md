@@ -73,8 +73,11 @@ as described in [Installation](https://github.com/luca-c-xcv/Halcyon/wiki/Instal
 - Some inherited shortcuts refer to scripts or applications not supplied by this repo.
 - Night light requires `hyprsunset`; clipboard history requires `cliphist` and
   `wl-clipboard`; weather needs access to wttr.in.
-- Flameshot on Wayland may need `useGrimAdapter=true` in
-  `~/.config/flameshot/flameshot.ini` and the `grim` package.
+- Flameshot on Wayland may need `useGrimAdapter=true` (and `disabledGrimWarning=true`) in
+  `~/.config/flameshot/flameshot.ini` and the `grim` package. If the capture overlay covers
+  only one monitor, extend the `flameshot-overlay` rule in `hyprland.conf` with
+  `monitor = <leftmost monitor>`, `move = 0 0` and `size = (monitor_w*N) (monitor_h)`,
+  where N is the number of monitors. This works for monitors of equal resolution.
 - Some AppImages need FUSE 2. Package names depend on the distribution.
 - Cursor size is set through environment variables in the Hyprland config and requires
   a session restart. Vertical bar layout is not implemented.
