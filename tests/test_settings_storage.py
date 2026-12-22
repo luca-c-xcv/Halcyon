@@ -85,6 +85,16 @@ class SettingsStorageTests(unittest.TestCase):
         self.assertTrue(ui["original"])
         self.assertTrue(ui["probe"])
 
+    def test_flameshot_overlay_spans_all_screens(self):
+        _, output, _, _ = self.run_probe(
+            '{"bar":{"primary":"DVI-2"}}',
+            'console.log("SCREENS", Conf.buildScreens(['
+            '{name: "DVI-1", x: 7680, y: 0, width: 1920, height: 1080},'
+            '{name: "DVI-2", x: 5760, y: 40, width: 1920, height: 1080}]).replace(/\\n/g, "|"));')
+        self.assertIn("$primary = DVI-2|", output)
+        self.assertIn("monitor = DVI-2|    move = 0 -40|    size = 3840 1120", output)
+        self.assertIn("name = flameshot-span", output)
+
     def test_workspace_filter_defaults_off_and_is_persisted(self):
         contents, output, _, _ = self.run_probe(
             '{"bar":{"wsStyle":"dots"}}',
