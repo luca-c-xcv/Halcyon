@@ -37,7 +37,7 @@ Halcyon uses `$XDG_CONFIG_HOME/hypr`, or `~/.config/hypr` when the variable is u
 | File | Purpose |
 |---|---|
 | `qs-settings.json` | Persistent settings and the settings UI's source of truth. |
-| `qs-settings.conf` | Generated Hyprland settings, sourced by the bundled config. |
+| `qs-settings.conf` | Generated Hyprland settings, sourced by the bundled config. It also defines `$primary` (the bar's primary screen) and the Flameshot overlay rule spanning all screens. |
 | `qs-windowrules.conf` | Generated application rules, sourced by the bundled config. |
 | `hypridle.conf` | Idle configuration; regenerated when idle settings change. |
 | `qs-history.json` | Persistent notification history. |
