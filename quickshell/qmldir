@@ -80,3 +80,4 @@ KeyringPage 1.0 KeyringPage.qml
 DeveloperPage 1.0 DeveloperPage.qml
 Overview 1.0 Overview.qml
 PowerManager 1.0 PowerManager.qml
+QtThemeSync 1.0 QtThemeSync.qml

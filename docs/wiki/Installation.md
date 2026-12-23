@@ -39,6 +39,7 @@ without options. The remaining operations are opt-in:
 | `--strata` | Run the upstream Strata installer if necessary and set the folder handler. Uses the installer from the pinned tag `v1.5.0`, verified by SHA-256; set `STRATA_REF` to use another tag or branch (no checksum check). The pinned installer still downloads the latest Strata release itself, which Halcyon cannot pin. |
 | `--with-hypr` | Install missing `hyprland.conf` and `hypridle.conf`, and create generated configuration placeholders. |
 | `--disable-services` | Disable installed user services for swaync, dunst, mako and waybar; warn if conflicting processes are running. |
+| `--qt-theme` | Make qt6ct use a `halcyon` color scheme that follows the Halcyon accent and light/dark theme. Not part of `--all`. Writes `~/.config/qt6ct/colors/halcyon.conf` and sets `custom_palette` and `color_scheme_path` in `qt6ct.conf`, keeping a timestamped backup of the existing file. qt6ct is not installed by Halcyon, and the session must set `QT_QPA_PLATFORMTHEME=qt6ct`. |
 | `--replace-configs` | Replace selected existing configurations after moving them to timestamped backups. |
 | `--dry-run` | Print planned commands without performing them. |
 | `-y`, `--yes` | Skip installer confirmation prompts. |

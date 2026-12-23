@@ -82,4 +82,18 @@ or derived from the wallpaper. Animations, blur and soft shadows can be adjusted
 The supplied Hyprland configuration includes a layer rule for Quickshell blur; if using
 your own configuration, copy the relevant rule and enable blur.
 
+### Qt applications
+
+Halcyon does not theme Qt applications by itself. To give them a matching palette, install
+qt6ct, set `QT_QPA_PLATFORMTHEME=qt6ct` in your session and run `./install.sh --qt-theme`.
+This writes the `halcyon` color scheme and selects it in `~/.config/qt6ct/qt6ct.conf`
+(the previous file is kept as `qt6ct.conf.bak.<timestamp>`).
+
+Afterwards the running shell keeps the scheme up to date: whenever the accent or the light/dark
+theme changes, including the automatic switch at 07:00 and 19:00, and when the shell starts, it
+runs `scripts/qt-accent.py`. No separate service is needed. Qt applications pick up the new
+colors after a restart. If you change `qs-settings.json` by hand while Halcyon is not running,
+run the script without arguments to refresh the scheme. Without `--qt-theme` the script does
+nothing. Qt 5 applications and the qt6ct font and style settings are not changed.
+
 [Home](https://github.com/luca-c-xcv/Halcyon/wiki/Home) · [System integration](https://github.com/luca-c-xcv/Halcyon/wiki/System-integration)
