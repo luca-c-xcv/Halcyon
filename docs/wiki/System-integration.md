@@ -59,7 +59,9 @@ individual application streams.
 Screen sharing uses PipeWire and XDG Desktop Portal, including the Hyprland backend and
 the GTK backend for other portal functions. The installer copies
 `xdg-desktop-portal/hyprland-portals.conf` only if no configuration exists, unless
-replacement is explicitly requested.
+replacement is explicitly requested. It sends the file chooser (Open and Save dialogs) to
+Strata and falls back to GTK when Strata's portal is not installed; the Strata step
+installs that portal.
 
 At session startup, `portal-start.sh` imports the session environment into D-Bus/systemd.
 If the Hyprland portal service is in a failed state, the script clears that state and

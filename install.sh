@@ -295,9 +295,9 @@ install_strata() {
             "https://raw.githubusercontent.com/lgse/strata/$strata_ref/install.sh"
         verify_download "$tmp/strata-install.sh" "$strata_sha256" "$strata_default" "$strata_ref" \
             || { run rm -rf "$tmp"; return 1; }
-        # folders + menu entry + "Open file location"; leave the portal file chooser and udiskie alone
+        # folders + menu entry + "Open file location" + portal file chooser; leave udiskie alone
         if ! run bash "$tmp/strata-install.sh" --with-desktop-entry --with-folder-association --with-file-manager \
-            --without-file-chooser --without-omarchy-keybinds --without-udiskie-unlock \
+            --with-file-chooser --without-omarchy-keybinds --without-udiskie-unlock \
             ; then
             warn "Strata installation failed; the folder default was not changed by Halcyon."
             run rm -rf "$tmp"
