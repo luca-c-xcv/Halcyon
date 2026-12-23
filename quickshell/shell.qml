@@ -131,6 +131,8 @@ ShellRoot {
 
     Overview { id: overview }
 
+    QtThemeSync {}
+
     PowerManager {
         id: powerManager
         onMenuRequested: power.open = true

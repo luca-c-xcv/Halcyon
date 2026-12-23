@@ -114,6 +114,15 @@ class IsolatedTest(unittest.TestCase):
         self.assertIn("desktop entry is missing", result.stdout)
         self.assertFalse(Path(self.env["MIME_LOG"]).exists())
 
+    def test_qt_theme_is_opt_in_and_dry_run_changes_nothing(self):
+        self.stub("python3", "exit 1")
+        plain = self.run_script(ROOT / "install.sh", "--all", "--dry-run", "--yes")
+        self.assertNotIn("qt-accent.py", plain.stdout)
+        result = self.run_script(ROOT / "install.sh", "--qt-theme", "--dry-run", "--yes")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("+ python3 " + str(ROOT / "quickshell/scripts/qt-accent.py") + " --setup", result.stdout)
+        self.assertFalse((self.home / ".config/qt6ct").exists())
+
     def test_dry_run_uses_pinned_download_urls(self):
         result = self.run_script(ROOT / "install.sh", "--font", "--strata", "--dry-run", "--yes")
         self.assertIn("nerd-fonts/releases/download/v3.5.1/SourceCodePro.zip", result.stdout)

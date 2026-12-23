@@ -16,6 +16,8 @@
 #                        (the lock screen is Quickshell's own Lock.qml, not hyprlock; hyprlock
 #                        is installed only as a manual fallback, with no config shipped for it)
 #   --disable-services   disable swaync/dunst/mako user services (they conflict with Quickshell)
+#   --qt-theme           make qt6ct follow the Halcyon accent and light/dark theme (not part of --all;
+#                        edits ~/.config/qt6ct/qt6ct.conf, keeping a timestamped backup)
 #   --replace-configs    replace existing selected configs, keeping timestamped backups
 #   --dry-run            print what would be done without changing anything
 #   -y, --yes            do not ask for confirmation
@@ -24,7 +26,7 @@
 # Existing files that get replaced are moved to *.bak.<timestamp>.
 set -euo pipefail
 
-do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0 do_strata=0 replace_configs=0
+do_deps=0 do_build=0 do_font=0 do_wall=0 do_hypr=0 do_disable=0 do_strata=0 do_qt=0 replace_configs=0
 dry=0 assume_yes=0
 # Optional steps are isolated by run_step: they report failures without stopping the config install.
 fatal_status=70 skip_status=75 no_sudo=0 failed_steps="" skipped_steps=""
@@ -50,6 +52,7 @@ while [ $# -gt 0 ]; do
         --wallpaper) do_wall=1 ;;
         --with-hypr) do_hypr=1 ;;
         --disable-services) do_disable=1 ;;
+        --qt-theme) do_qt=1 ;;
         --replace-configs) replace_configs=1 ;;
         --dry-run) dry=1 ;;
         -y|--yes) assume_yes=1 ;;
@@ -351,6 +354,14 @@ disable_services() {
     done
 }
 
+# ---------------------------------------------------------------- qt6ct theme
+install_qt_theme() {
+    have python3 || { warn "python3 is required for --qt-theme"; return 1; }
+    have qt6ct || warn "qt6ct is not installed; install it for Qt apps to use the scheme"
+    say "Configuring qt6ct to follow the Halcyon theme"
+    run python3 "$src/quickshell/scripts/qt-accent.py" --setup
+}
+
 # ---------------------------------------------------------------- install config
 install_config() {
     prepare_config "$dest" || return 0
@@ -424,6 +435,7 @@ fi
 [ "$do_disable" != 1 ] || run_step services disable_services
 install_config
 install_portal_config
+[ "$do_qt" != 1 ]      || run_step qt-theme install_qt_theme
 if [ "$do_hypr" = 1 ]; then
     install_hypr
 else
