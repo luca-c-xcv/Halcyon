@@ -360,6 +360,17 @@ install_qt_theme() {
     have qt6ct || warn "qt6ct is not installed; install it for Qt apps to use the scheme"
     say "Configuring qt6ct to follow the Halcyon theme"
     run python3 "$src/quickshell/scripts/qt-accent.py" --setup
+    # a Plasma session puts the original kdeglobals back (see kdeglobals-session.py)
+    local hook="$cfg/plasma-workspace/env/halcyon-kdeglobals.sh"
+    say "Installing the Plasma session hook $hook"
+    run mkdir -p "$cfg/plasma-workspace/env"
+    if [ "$dry" = 1 ]; then
+        echo "+ write $hook"
+    else
+        printf '%s\n' '#!/bin/sh' \
+            '# Plasma session: put the original kdeglobals back if a Halcyon session replaced it' \
+            'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/kdeglobals-session.py" plasma' > "$hook"
+    fi
 }
 
 # ---------------------------------------------------------------- install config

@@ -85,7 +85,9 @@ your own configuration, copy the relevant rule and enable blur.
 ### Qt applications
 
 Halcyon does not theme Qt applications by itself. To give them a matching palette, install
-qt6ct, set `QT_QPA_PLATFORMTHEME=qt6ct` in your session and run `./install.sh --qt-theme`.
+qt6ct and run `./install.sh --qt-theme`. The shipped `hyprland.conf` sets
+`QT_QPA_PLATFORMTHEME=kde`, so Qt and KDE apps read `~/.config/kdeglobals` (see below); qt6ct
+only supplies the scheme and fonts that are copied there.
 This writes the `halcyon` color scheme and selects it in `~/.config/qt6ct/qt6ct.conf`
 (the previous file is kept as `qt6ct.conf.bak.<timestamp>`).
 
@@ -95,5 +97,17 @@ runs `scripts/qt-accent.py`. No separate service is needed. Qt applications pick
 colors after a restart. If you change `qs-settings.json` by hand while Halcyon is not running,
 run the script without arguments to refresh the scheme. Without `--qt-theme` the script does
 nothing. Qt 5 applications and the qt6ct font and style settings are not changed.
+
+KDE applications such as Dolphin take their colors from `~/.config/kdeglobals` instead of
+qt6ct. At login `hyprland.conf` runs `scripts/kdeglobals-session.py halcyon`, which saves the
+current `kdeglobals` as `kdeglobals.plasma` and installs a copy whose colors follow the
+`halcyon` scheme (marked with a `[Halcyon]` group). It does nothing until the scheme exists.
+It also copies the qt6ct fonts and icon theme. `--qt-theme` installs
+`~/.config/plasma-workspace/env/halcyon-kdeglobals.sh`, which runs
+`scripts/kdeglobals-session.py plasma` in a Plasma session to put the saved file back. A `kdeglobals` without the
+marker is never replaced without being saved first. The colors are applied at login, and
+`qt-accent.py` refreshes them whenever it changes the scheme (accent or light/dark change),
+but only while the Halcyon `kdeglobals` is installed. It also asks running KDE apps to
+reload it; apps that ignore that need a restart.
 
 [Home](https://github.com/luca-c-xcv/Halcyon/wiki/Home) · [System integration](https://github.com/luca-c-xcv/Halcyon/wiki/System-integration)

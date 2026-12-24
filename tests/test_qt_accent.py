@@ -102,6 +102,17 @@ class QtAccentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse(self.scheme.exists())
 
+    def test_accent_change_refreshes_a_halcyon_kdeglobals_only(self):
+        self.run_script("--setup", "#8ab4f8")
+        kde = self.cfg / "kdeglobals"
+        kde.write_text("[General]\nAccentColor=1,2,3\n")
+        self.run_script("#f28b82")
+        self.assertEqual(kde.read_text(), "[General]\nAccentColor=1,2,3\n")
+        kde.write_text("[General]\nAccentColor=1,2,3\n\n[Halcyon]\nManaged=true\n")
+        (self.cfg / "kdeglobals.plasma").write_text("[General]\nAccentColor=1,2,3\n")
+        self.run_script("#8ab4f8")
+        self.assertIn("AccentColor=138,180,248", kde.read_text())
+
 
 @unittest.skipUnless(QS, "Quickshell is required for the QtThemeSync test")
 class QtThemeSyncTests(unittest.TestCase):
@@ -143,6 +154,73 @@ class QtThemeSyncTests(unittest.TestCase):
             self.assertNotEqual(scheme.read_text(), before)
             self.assertEqual(roles[ACCENT_ROLE], "#fff28b82")
             self.assertGreater(int(roles[WINDOW_ROLE][3:5], 16), 0xe0)
+
+
+class KdeglobalsSessionTests(unittest.TestCase):
+    SESSION = ROOT / "quickshell/scripts/kdeglobals-session.py"
+    ORIGINAL = ("[Colors:Window]\nBackgroundNormal=32,35,38\n\n"
+                "[KDE]\nwidgetStyle=qt5ct-style\n")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cfg = Path(self.tmp.name)
+        self.live = self.cfg / "kdeglobals"
+        self.saved = self.cfg / "kdeglobals.plasma"
+        self.live.write_text(self.ORIGINAL)
+        scheme = self.cfg / "qt6ct/colors/halcyon.conf"
+        scheme.parent.mkdir(parents=True)
+        scheme.write_text("[ColorScheme]\nactive_colors=" + ", ".join(
+            "#ff%02x%02x%02x" % (i, i, i) for i in range(21)) + "\n")
+
+    def test_halcyon_copies_qt6ct_fonts_and_icons(self):
+        family = "\\0".join(["", *"Noto Sans"])
+        (self.cfg / "qt6ct/qt6ct.conf").write_text(
+            "[Appearance]\nicon_theme=Papirus-Dark\n[Fonts]\n"
+            "general=@Variant(\\0\\0\\0@\\0\\0\\0\\x12" + family + "@$\\0\\0\\0\\0\\0\\0\\xff)\n")
+        self.run_session("halcyon")
+        text = self.live.read_text()
+        self.assertIn("font=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1", text)
+        self.assertIn("Theme=Papirus-Dark", text)
+
+    def run_session(self, mode):
+        env = {**os.environ, "XDG_CONFIG_HOME": str(self.cfg), "HOME": str(self.cfg)}
+        return subprocess.run([sys.executable, str(self.SESSION), mode], env=env, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+
+    def test_halcyon_saves_the_original_and_uses_the_scheme(self):
+        self.assertEqual(self.run_session("halcyon").returncode, 0)
+        self.assertEqual(self.saved.read_text(), self.ORIGINAL)
+        text = self.live.read_text()
+        self.assertIn("[Halcyon]", text)
+        self.assertIn("widgetStyle=Breeze", text)
+        self.assertIn("BackgroundNormal=10,10,10", text)  # the Window role of the scheme
+
+    def test_second_halcyon_login_keeps_the_original_and_plasma_restores_it(self):
+        self.run_session("halcyon")
+        self.run_session("halcyon")
+        self.assertEqual(self.saved.read_text(), self.ORIGINAL)
+        self.assertEqual(self.run_session("plasma").returncode, 0)
+        self.assertEqual(self.live.read_text(), self.ORIGINAL)
+        self.assertFalse(self.saved.exists())
+
+    def test_plasma_leaves_a_file_halcyon_did_not_write(self):
+        self.assertEqual(self.run_session("plasma").returncode, 0)
+        self.assertEqual(self.live.read_text(), self.ORIGINAL)
+
+    def test_halcyon_does_nothing_without_the_qt6ct_scheme(self):
+        (self.cfg / "qt6ct/colors/halcyon.conf").unlink()
+        self.assertEqual(self.run_session("halcyon").returncode, 0)
+        self.assertEqual(self.live.read_text(), self.ORIGINAL)
+        self.assertFalse(self.saved.exists())
+
+    def test_changes_made_in_plasma_are_saved_before_the_next_halcyon_login(self):
+        self.run_session("halcyon")
+        self.run_session("plasma")
+        changed = self.ORIGINAL + "[General]\nAccentColor=1,2,3\n"
+        self.live.write_text(changed)
+        self.run_session("halcyon")
+        self.assertEqual(self.saved.read_text(), changed)
 
 
 if __name__ == "__main__":

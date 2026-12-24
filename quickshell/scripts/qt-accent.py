@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import time
 
@@ -160,8 +161,8 @@ def setup(accent, light):
             print("Backed up {} -> {}".format(conf, backup))
         write_atomic(conf, updated)
     print("qt6ct uses the Halcyon scheme ({}, accent {}).".format("light" if light else "dark", accent))
-    if os.environ.get("QT_QPA_PLATFORMTHEME") != "qt6ct":
-        print("Set QT_QPA_PLATFORMTHEME=qt6ct in your session so Qt apps load qt6ct.")
+    if os.environ.get("QT_QPA_PLATFORMTHEME") not in ("qt6ct", "kde"):
+        print("Set QT_QPA_PLATFORMTHEME=kde (or qt6ct) in your session so Qt apps load a theme.")
     return 0
 
 
@@ -187,7 +188,19 @@ def main(argv):
             os.utime(qt6ct_conf(), None)  # qt6ct reloads running apps when its config changes
         except OSError:
             pass
+        sync_kdeglobals()
     return 0
+
+
+def sync_kdeglobals():
+    """Refresh the Halcyon kdeglobals, but only in a session that installed it."""
+    try:
+        marked = "[Halcyon]" in (config_home() / "kdeglobals").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    if marked:
+        subprocess.run([sys.executable, str(Path(__file__).with_name("kdeglobals-session.py")),
+                        "halcyon", "--notify"], check=False, timeout=30)
 
 
 if __name__ == "__main__":
